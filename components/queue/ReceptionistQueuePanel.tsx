@@ -5,18 +5,21 @@ import { receptionistAddWalkIn, receptionistMarkPatientReady, receptionistCallNe
 import { receptionistQueueAllowsOperations } from "@/lib/utils"
 import { useState, useTransition, useEffect, useRef } from "react"
 import { Users, Plus, CheckCircle, Clock, FileText, AlertTriangle } from "lucide-react"
-
-const getPatientName = (entry: any) => {
-  if (entry.source === "walk_in") {
-    return entry.visit_reason?.replace("Walk-in: ", "") || "مريض"
-  }
-  return entry.users?.full_name || "مريض"
-}
+import { useTranslation } from "@/lib/i18n/client"
 
 export default function ReceptionistQueuePanel({ queueId, sessionToken }: { queueId: string, sessionToken: string }) {
   const { queueData, waitingEntries, refetch } = useQueueRealtime(queueId)
   const [isPending, startTransition] = useTransition()
   const [walkInName, setWalkInName] = useState("")
+  const { dict, locale, dir } = useTranslation()
+  const isAr = locale === "ar"
+
+  const getPatientName = (entry: any) => {
+    if (entry.source === "walk_in") {
+      return entry.visit_reason?.replace("Walk-in: ", "") || dict.queue.unknownPatient
+    }
+    return entry.users?.full_name || dict.queue.unknownPatient
+  }
 
   const readyEntries = waitingEntries.filter(e => e.status === "ready")
   const notReadyEntries = waitingEntries.filter(e => e.status === "not_ready")
@@ -31,13 +34,11 @@ export default function ReceptionistQueuePanel({ queueId, sessionToken }: { queu
     })
   }
 
-  // Auto-skip logic for receptionist panel (in case doctor panel is closed)
   const hasAutoSkipped = useRef<string | null>(null)
-  
+
   useEffect(() => {
     if (calledPatient && graceRemaining === 0 && hasAutoSkipped.current !== calledPatient.id) {
       hasAutoSkipped.current = calledPatient.id
-      // We need to import skipPatient from actions/queue.ts
       import("@/actions/queue").then(({ skipPatient }) => {
         handleAction(() => skipPatient(calledPatient.id))
       })
@@ -58,8 +59,8 @@ export default function ReceptionistQueuePanel({ queueId, sessionToken }: { queu
 
   if (!queueData || !receptionistQueueAllowsOperations(queueData.status)) {
     return (
-      <div className="text-center py-12 text-gray-500 font-medium" dir="rtl">
-        انتهى يوم هذا الطابور. الرابط لم يعد صالحاً.
+      <div className="text-center py-12 text-gray-500 font-medium" dir={dir}>
+        {isAr ? "انتهى يوم هذا الطابور. الرابط لم يعد صالحاً." : "This queue day has ended. The link is no longer active."}
       </div>
     )
   }
@@ -67,20 +68,22 @@ export default function ReceptionistQueuePanel({ queueId, sessionToken }: { queu
   const closedToNewAppPatients = queueData.status !== "open"
 
   return (
-    <div className="grid gap-6 md:grid-cols-3" dir="rtl">
-      {/* Left Col - Queue */}
+    <div className="grid gap-6 md:grid-cols-3" dir={dir}>
       <div className="md:col-span-2 space-y-6">
         {closedToNewAppPatients && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 font-medium">
-            الطابور ليس في وضع «مفتوح» للمرضى عبر التطبيق، لا يزال بإمكانك إدارة الاستدعاءات ومراجعي اليوم من هنا حتى يضغط الطبيب على «إنهاء الاستقبال».
+            {isAr
+              ? "الطابور ليس في وضع «مفتوح» للمرضى عبر التطبيق، لا يزال بإمكانك إدارة الاستدعاءات ومراجعي اليوم من هنا حتى يضغط الطبيب على «إنهاء الاستقبال»."
+              : "The queue is not open to new app patients, but you can continue managing calls and today's patients until the doctor ends the session."}
           </div>
         )}
 
-        {/* Currently Called / Call Controls */}
         <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
           {calledPatient ? (
             <div className="bg-blue-50/50 rounded-2xl p-6 border border-blue-100 text-center">
-              <span className="text-[10px] font-bold text-blue-600 uppercase tracking-widest mb-1.5 block">المريض المستدعى حالياً</span>
+              <span className="text-[10px] font-bold text-blue-600 uppercase tracking-widest mb-1.5 block">
+                {dict.queue.patientCalled}
+              </span>
               <div className="flex flex-col items-center gap-3 mb-2">
                 <div className="flex items-center justify-center gap-4">
                   {calledPatient.users?.avatar_url && (
@@ -92,56 +95,64 @@ export default function ReceptionistQueuePanel({ queueId, sessionToken }: { queu
                   {getPatientName(calledPatient)}
                 </h2>
               </div>
-              <p className="text-sm text-gray-500 mt-2">يرجى توجيه المريض للدخول لغرفة الطبيب.</p>
+              <p className="text-sm text-gray-500 mt-2">
+                {isAr ? "يرجى توجيه المريض للدخول لغرفة الطبيب." : "Please direct the patient to the doctor's room."}
+              </p>
             </div>
           ) : (
             <div className="flex flex-col gap-3">
-              <h3 className="text-sm font-bold text-gray-900 mb-2">استدعاء المريض التالي</h3>
+              <h3 className="text-sm font-bold text-gray-900 mb-2">
+                {isAr ? "استدعاء المريض التالي" : "Call Next Patient"}
+              </h3>
               <button onClick={() => handleAction(() => receptionistCallNextPatient(sessionToken))} disabled={isPending || readyEntries.length === 0}
                 className="bg-blue-600 text-white rounded-xl py-4 px-6 font-bold text-sm shadow-sm hover:bg-blue-700 transition flex items-center justify-center gap-2 disabled:bg-gray-300">
-                <FileText className="h-5 w-5" /> استدع التالي من الجاهزين
+                <FileText className="h-5 w-5" />{" "}
+                {isAr ? "استدع التالي من الجاهزين" : "Call Next Ready Patient"}
               </button>
               {readyEntries.length === 0 && notReadyEntries.length > 0 && (
                 <button onClick={() => handleAction(() => receptionistCallNextNotReadyPatient(sessionToken))} disabled={isPending}
                   className="bg-amber-100 text-amber-700 rounded-xl py-3 px-6 font-bold text-sm shadow-sm hover:bg-amber-200 transition flex items-center justify-center gap-2 border border-amber-200 mt-2">
-                  <AlertTriangle className="h-4 w-4" /> استدع قسراً (غير جاهز)
+                  <AlertTriangle className="h-4 w-4" />{" "}
+                  {isAr ? "استدع قسراً (غير جاهز)" : "Force Call (On-Way)"}
                 </button>
               )}
             </div>
           )}
         </div>
 
-        {/* Walk-in Form */}
         <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
           <h3 className="text-sm font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <Users className="h-4 w-4 text-blue-600" /> إضافة مريض بدون حجز (Walk-in)
+            <Users className="h-4 w-4 text-blue-600" />{" "}
+            {isAr ? "إضافة مريض بدون حجز (Walk-in)" : "Add Walk-in Patient"}
           </h3>
           <form onSubmit={handleAddWalkIn} className="flex gap-3">
-            <input 
-              type="text" 
+            <input
+              type="text"
               value={walkInName}
               onChange={(e) => setWalkInName(e.target.value)}
-              placeholder="اسم المريض..."
+              placeholder={isAr ? "اسم المريض..." : "Patient name..."}
               className="flex-1 rounded-xl border border-gray-200 px-4 py-2 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
             />
             <button type="submit" disabled={isPending || !walkInName.trim()}
               className="bg-blue-600 text-white px-6 py-2 rounded-xl text-sm font-bold shadow-sm hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2">
-              <Plus className="h-4 w-4" /> إضافة
+              <Plus className="h-4 w-4" /> {isAr ? "إضافة" : "Add"}
             </button>
           </form>
         </div>
 
-        {/* Ready List */}
         <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-              <CheckCircle className="h-4 w-4 text-green-600" /> جاهزون للدخول (هنا)
+              <CheckCircle className="h-4 w-4 text-green-600" />{" "}
+              {isAr ? "جاهزون للدخول (هنا)" : "Ready to Enter (Here)"}
             </h3>
             <span className="bg-green-100 text-green-700 px-2.5 py-0.5 rounded-full text-xs font-bold">{readyEntries.length}</span>
           </div>
           <div className="space-y-2">
             {readyEntries.length === 0 ? (
-              <p className="text-sm text-gray-400 text-center py-4">لا يوجد مرضى جاهزين.</p>
+              <p className="text-sm text-gray-400 text-center py-4">
+                {isAr ? "لا يوجد مرضى جاهزين." : "No ready patients."}
+              </p>
             ) : (
               readyEntries.map(entry => (
                 <div key={entry.id} className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-100">
@@ -158,24 +169,26 @@ export default function ReceptionistQueuePanel({ queueId, sessionToken }: { queu
                       <span className="font-semibold text-gray-900">{getPatientName(entry)}</span>
                     </div>
                   </div>
-                  <span className="text-xs font-bold text-green-600">جاهز</span>
+                  <span className="text-xs font-bold text-green-600">{dict.queue.readyPatients}</span>
                 </div>
               ))
             )}
           </div>
         </div>
 
-        {/* Not Ready List */}
         <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-              <Clock className="h-4 w-4 text-amber-500" /> في الانتظار (لم يصلوا بعد)
+              <Clock className="h-4 w-4 text-amber-500" />{" "}
+              {isAr ? "في الانتظار (لم يصلوا بعد)" : "Waiting (On Their Way)"}
             </h3>
             <span className="bg-amber-50 text-amber-600 px-2.5 py-0.5 rounded-full text-xs font-bold">{notReadyEntries.length}</span>
           </div>
           <div className="space-y-2">
             {notReadyEntries.length === 0 ? (
-              <p className="text-sm text-gray-400 text-center py-4">لا يوجد مرضى في هذه القائمة.</p>
+              <p className="text-sm text-gray-400 text-center py-4">
+                {isAr ? "لا يوجد مرضى في هذه القائمة." : "No patients in this list."}
+              </p>
             ) : (
               notReadyEntries.map(entry => (
                 <div key={entry.id} className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-100">
@@ -194,27 +207,29 @@ export default function ReceptionistQueuePanel({ queueId, sessionToken }: { queu
                   </div>
                   <button onClick={() => handleAction(() => receptionistMarkPatientReady(sessionToken, entry.id))} disabled={isPending}
                     className="bg-white border border-gray-200 text-gray-700 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-50 shadow-sm transition">
-                    تعيين كجاهز
+                    {isAr ? "تعيين كجاهز" : "Mark Ready"}
                   </button>
                 </div>
               ))
             )}
           </div>
         </div>
-
       </div>
 
-      {/* Right Col */}
       <div>
         <div className="bg-blue-50 rounded-3xl p-6 border border-blue-100">
-          <h3 className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-4">معلومات الطابور</h3>
+          <h3 className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-4">
+            {isAr ? "معلومات الطابور" : "Queue Info"}
+          </h3>
           <div className="space-y-4">
             <div>
-              <p className="text-xs text-gray-500 font-medium">يُخدَم الآن</p>
+              <p className="text-xs text-gray-500 font-medium">{dict.queue.currentPatient}</p>
               <p className="text-2xl font-black text-blue-700" dir="ltr">#{queueData.currentServing ? String(queueData.currentServing).padStart(3, '0') : "---"}</p>
             </div>
             <div>
-              <p className="text-xs text-gray-500 font-medium">إجمالي المنتظرين</p>
+              <p className="text-xs text-gray-500 font-medium">
+                {isAr ? "إجمالي المنتظرين" : "Total Waiting"}
+              </p>
               <p className="text-2xl font-black text-gray-900" dir="ltr">{readyEntries.length + notReadyEntries.length}</p>
             </div>
           </div>

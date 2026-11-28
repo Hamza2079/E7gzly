@@ -2,18 +2,24 @@ import { createServer } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import { updateDoctorProfile } from "./actions"
 import { User, Stethoscope } from "lucide-react"
-
 import AvatarUpload from "@/components/queue/AvatarUpload"
 import ChangePasswordForm from "@/components/auth/ChangePasswordForm"
+import { getTranslations } from "@/lib/i18n/server"
 
-export const metadata = {
-  title: "إعدادات الملف الشخصي",
+export async function generateMetadata() {
+  const { dict } = await getTranslations()
+  return { title: dict.dashboard.profile }
 }
 
 export default async function DoctorProfilePage() {
-  const supabase = await createServer()
+  const [supabase, { dict, locale, dir }] = await Promise.all([
+    createServer(),
+    getTranslations(),
+  ])
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect("/login")
+
+  const isAr = locale === "ar"
 
   const [{ data: userProfile }, { data: providerProfile }] = await Promise.all([
     (supabase as any).from("users").select("*").eq("id", user.id).single(),
@@ -23,29 +29,30 @@ export default async function DoctorProfilePage() {
   if (!userProfile) redirect("/login")
 
   return (
-    <div className="space-y-8" dir="rtl">
+    <div className="space-y-8" dir={dir}>
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">إعدادات الملف الشخصي</h1>
-        <p className="mt-2 text-gray-500">إدارة معلوماتك العامة وتفاصيل العيادة.</p>
+        <h1 className="text-3xl font-bold text-gray-900">{dict.dashboard.profile}</h1>
+        <p className="mt-2 text-gray-500">
+          {isAr ? "إدارة معلوماتك العامة وتفاصيل العيادة." : "Manage your public profile and clinic details."}
+        </p>
       </div>
 
       <div className="rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
         <form action={updateDoctorProfile} className="p-8 space-y-8">
-          
           {/* Section 1: Personal Info */}
           <div>
             <div className="flex items-center gap-3 border-b border-gray-100 pb-4 mb-6">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-blue-600">
                 <User className="h-5 w-5" />
               </div>
-              <h2 className="text-xl font-semibold text-gray-900">المعلومات الشخصية</h2>
+              <h2 className="text-xl font-semibold text-gray-900">{dict.patient.personalInfo}</h2>
             </div>
 
             <AvatarUpload currentAvatarUrl={userProfile.avatar_url} />
-            
+
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium text-gray-700">الاسم الكامل</label>
+                <label className="block text-sm font-medium text-gray-700">{dict.patient.fullName}</label>
                 <input
                   type="text"
                   name="fullName"
@@ -56,7 +63,9 @@ export default async function DoctorProfilePage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700">البريد الإلكتروني (للقراءة فقط)</label>
+                <label className="block text-sm font-medium text-gray-700">
+                  {dict.patient.email} {dict.patient.emailReadOnly}
+                </label>
                 <input
                   type="email"
                   defaultValue={userProfile.email}
@@ -66,25 +75,26 @@ export default async function DoctorProfilePage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700">رقم الهاتف</label>
+                <label className="block text-sm font-medium text-gray-700">{dict.patient.phone}</label>
                 <input
                   type="tel"
                   name="phone"
                   defaultValue={userProfile.phone || ""}
+                  dir="ltr"
                   className="mt-2 block w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700">الجنس</label>
+                <label className="block text-sm font-medium text-gray-700">{dict.patient.gender}</label>
                 <select
                   name="gender"
                   defaultValue={userProfile.gender || ""}
                   className="mt-2 block w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 >
-                  <option value="">اختر...</option>
-                  <option value="male">ذكر</option>
-                  <option value="female">أنثى</option>
+                  <option value="">{isAr ? "اختر..." : "Select..."}</option>
+                  <option value="male">{dict.patient.male}</option>
+                  <option value="female">{dict.patient.female}</option>
                 </select>
               </div>
             </div>
@@ -96,12 +106,16 @@ export default async function DoctorProfilePage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
                 <Stethoscope className="h-5 w-5" />
               </div>
-              <h2 className="text-xl font-semibold text-gray-900">التفاصيل المهنية</h2>
+              <h2 className="text-xl font-semibold text-gray-900">
+                {isAr ? "التفاصيل المهنية" : "Professional Details"}
+              </h2>
             </div>
 
             <div className="mt-6 space-y-6">
               <div>
-                <label className="block text-sm font-medium text-gray-700">رقم الترخيص الطبي</label>
+                <label className="block text-sm font-medium text-gray-700">
+                  {isAr ? "رقم الترخيص الطبي" : "Medical License Number"}
+                </label>
                 <input
                   type="text"
                   name="licenseNumber"
@@ -112,7 +126,9 @@ export default async function DoctorProfilePage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700">نبذة تعريفية / الوصف</label>
+                <label className="block text-sm font-medium text-gray-700">
+                  {isAr ? "نبذة تعريفية / الوصف" : "Bio / Description"}
+                </label>
                 <textarea
                   name="bio"
                   rows={4}
@@ -123,7 +139,9 @@ export default async function DoctorProfilePage() {
 
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">سنوات الخبرة</label>
+                  <label className="block text-sm font-medium text-gray-700">
+                    {isAr ? "سنوات الخبرة" : "Years of Experience"}
+                  </label>
                   <input
                     type="number"
                     name="yearsOfExperience"
@@ -133,7 +151,9 @@ export default async function DoctorProfilePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">اسم العيادة / المستشفى</label>
+                  <label className="block text-sm font-medium text-gray-700">
+                    {isAr ? "اسم العيادة / المستشفى" : "Clinic / Hospital Name"}
+                  </label>
                   <input
                     type="text"
                     name="clinicName"
@@ -143,7 +163,9 @@ export default async function DoctorProfilePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">عنوان العيادة</label>
+                  <label className="block text-sm font-medium text-gray-700">
+                    {isAr ? "عنوان العيادة" : "Clinic Address"}
+                  </label>
                   <input
                     type="text"
                     name="clinicAddress"
@@ -160,7 +182,7 @@ export default async function DoctorProfilePage() {
               type="submit"
               className="rounded-xl bg-blue-600 px-8 py-3.5 text-sm font-bold text-white shadow-lg hover:bg-blue-700"
             >
-              حفظ التغييرات
+              {dict.patient.saveChanges}
             </button>
           </div>
         </form>

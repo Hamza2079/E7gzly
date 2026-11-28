@@ -2,13 +2,18 @@
 import { createServer } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import { Star, MessageSquare } from "lucide-react"
+import { getTranslations } from "@/lib/i18n/server"
 
-export const metadata = {
-  title: "My Reviews",
+export async function generateMetadata() {
+  const { dict } = await getTranslations()
+  return { title: dict.patient.reviewsTitle }
 }
 
 export default async function MyReviewsPage() {
-  const supabase = await createServer()
+  const [supabase, { dict }] = await Promise.all([
+    createServer(),
+    getTranslations(),
+  ])
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect("/login")
 
@@ -21,25 +26,23 @@ export default async function MyReviewsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">My Reviews</h1>
-        <p className="mt-1 text-gray-500">Feedback you've provided for your past clinic visits.</p>
+        <h1 className="text-2xl font-bold text-gray-900">{dict.patient.reviewsTitle}</h1>
+        <p className="mt-1 text-gray-500">{dict.patient.reviewsSubtitle}</p>
       </div>
 
       <div className="space-y-4">
         {(!reviews || reviews.length === 0) ? (
           <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-12 text-center">
             <MessageSquare className="mx-auto h-12 w-12 text-gray-300" />
-            <h3 className="mt-4 text-lg font-semibold text-gray-900">No reviews yet</h3>
-            <p className="mt-2 text-sm text-gray-500">
-              After completing a visit, you can leave a review to help others find great doctors.
-            </p>
+            <h3 className="mt-4 text-lg font-semibold text-gray-900">{dict.patient.noReviewsYet}</h3>
+            <p className="mt-2 text-sm text-gray-500">{dict.patient.noReviewsDesc}</p>
           </div>
         ) : (
           reviews.map((review: any) => (
             <div key={review.id} className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
               <div className="flex items-center justify-between border-b border-gray-50 pb-4">
                 <div>
-                  <h3 className="font-bold text-gray-900">Dr. {review.providers?.users?.full_name || "Unknown"}</h3>
+                  <h3 className="font-bold text-gray-900">{dict.patient.drPrefix} {review.providers?.users?.full_name || "Unknown"}</h3>
                   <p className="text-xs text-gray-400">{new Date(review.created_at).toLocaleDateString()}</p>
                 </div>
                 <div className="flex items-center gap-1">
@@ -52,14 +55,14 @@ export default async function MyReviewsPage() {
                 </div>
               </div>
               <div className="pt-4">
-                <p className="text-sm text-gray-700">{review.comment || "No comment provided."}</p>
+                <p className="text-sm text-gray-700">{review.comment || dict.patient.noComment}</p>
               </div>
               
               {review.provider_response && (
                 <div className="mt-4 rounded-xl bg-blue-50/50 p-4">
                   <div className="flex items-center gap-2">
                     <div className="h-1.5 w-1.5 rounded-full bg-blue-600" />
-                    <p className="text-xs font-bold text-blue-900">Doctor's Response</p>
+                    <p className="text-xs font-bold text-blue-900">{dict.patient.doctorsResponse}</p>
                   </div>
                   <p className="mt-1 text-sm text-blue-800">{review.provider_response}</p>
                 </div>

@@ -5,8 +5,9 @@ import { useEffect, useState, useTransition } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { upsertSchedule } from "@/actions/queue"
 import { Save, CalendarDays, HelpCircle } from "lucide-react"
+import { useTranslation } from "@/lib/i18n/client"
 
-const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"]
+const DAYS_STATIC = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"]
 
 /** Click the icon for a readable explanation (works on phones; backdrop tap closes). */
 function FieldHint({
@@ -71,6 +72,18 @@ export default function ScheduleForm({ providerId }: { providerId: string }) {
   const [savingAdvance, setSavingAdvance] = useState(false)
   const [advanceSaved, setAdvanceSaved] = useState(false)
   const [openHintKey, setOpenHintKey] = useState<string | null>(null)
+  const { dict, locale, dir } = useTranslation()
+  const isAr = locale === "ar"
+
+  const DAYS = [
+    dict.schedule.daySunday,
+    dict.schedule.dayMonday,
+    dict.schedule.dayTuesday,
+    dict.schedule.dayWednesday,
+    dict.schedule.dayThursday,
+    dict.schedule.dayFriday,
+    dict.schedule.daySaturday,
+  ]
 
   useEffect(() => {
     const load = async () => {
@@ -183,13 +196,13 @@ export default function ScheduleForm({ providerId }: { providerId: string }) {
   }
 
   return (
-    <div className="relative space-y-6" dir="rtl">
+    <div className="relative space-y-6" dir={dir}>
 
       {openHintKey !== null && (
         <button
           type="button"
           className="fixed inset-0 z-40 cursor-default bg-black/25"
-          aria-label="إغلاق الشرح"
+          aria-label={dict.common.close}
           onClick={() => setOpenHintKey(null)}
         />
       )}
@@ -202,9 +215,13 @@ export default function ScheduleForm({ providerId }: { providerId: string }) {
               <CalendarDays className="h-5 w-5" />
             </div>
             <div>
-              <p className="font-semibold text-gray-900 text-sm">أيام الحجز المسبق</p>
+              <p className="font-semibold text-gray-900 text-sm">
+                {isAr ? "أيام الحجز المسبق" : "Advance Booking Days"}
+              </p>
               <p className="text-xs text-gray-500 mt-0.5">
-                كم يوماً مستقبلياً يُسمح للمريض بالحجز فيه — يُطبَّق على جميع أيام العمل
+                {isAr
+                  ? "كم يوماً مستقبلياً يُسمح للمريض بالحجز فيه — يُطبَّق على جميع أيام العمل"
+                  : "How many days ahead patients can book in advance — applies to all working days"}
               </p>
             </div>
           </div>
@@ -218,12 +235,14 @@ export default function ScheduleForm({ providerId }: { providerId: string }) {
                 min={1}
                 max={90}
               />
-              <span className="text-sm text-gray-500">يوم</span>
+              <span className="text-sm text-gray-500">{isAr ? "يوم" : "days"}</span>
               <FieldHint
                 hintKey="global-advance-days"
                 activeKey={openHintKey}
                 setActiveKey={setOpenHintKey}
-                text="عدد الأيام المستقبلية التي يستطيع المريض فيها أخذ حجز مسبق عندك؛ تُحفَظ نفس القيمة لكل أيام الدوام عند الضغط على «حفظ للكل»."
+                text={isAr
+                  ? "عدد الأيام المستقبلية التي يستطيع المريض فيها أخذ حجز مسبق عندك؛ تُحفَظ نفس القيمة لكل أيام الدوام عند الضغط على «حفظ للكل»."
+                  : "Number of future days patients can pre-book with you; the same value is saved for all working days when clicking 'Save All'."}
               />
             </div>
             <button
@@ -231,7 +250,9 @@ export default function ScheduleForm({ providerId }: { providerId: string }) {
               disabled={savingAdvance}
               className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50 transition"
             >
-              {advanceSaved ? "✓ تم الحفظ" : <><Save className="h-3.5 w-3.5" /> حفظ للكل</>}
+              {advanceSaved
+                ? (isAr ? "✓ تم الحفظ" : "✓ Saved")
+                : <><Save className="h-3.5 w-3.5" /> {isAr ? "حفظ للكل" : "Save All"}</>}
             </button>
           </div>
         </div>
@@ -264,7 +285,9 @@ export default function ScheduleForm({ providerId }: { providerId: string }) {
                       hintKey={`day-${dayIndex}-active`}
                       activeKey={openHintKey}
                       setActiveKey={setOpenHintKey}
-                      text='عند التفعيل: يعتبر هذا يوم عمل، يمكن للمرضى رؤيته وحجوزات هذا اليوم تُطبّق وفق المواعيد أدناه. عند الإيقاف: لا يعمل الطابور ولا الحجز المسبق لهذا الاسم اليوم.'
+                      text={isAr
+                        ? "عند التفعيل: يعتبر هذا يوم عمل، يمكن للمرضى رؤيته وحجوزات هذا اليوم تُطبّق وفق المواعيد أدناه. عند الإيقاف: لا يعمل الطابور ولا الحجز المسبق لهذا الاسم اليوم."
+                        : "When enabled: this is a working day visible to patients and reservations follow the hours below. When disabled: neither live queue nor pre-booking runs on this day."}
                     />
                   </label>
                 </div>
@@ -273,7 +296,9 @@ export default function ScheduleForm({ providerId }: { providerId: string }) {
                   disabled={isPending}
                   className="w-full sm:w-auto flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {saved === dayIndex ? "✓ تم الحفظ" : <><Save className="h-3.5 w-3.5" /> حفظ</>}
+                  {saved === dayIndex
+                    ? (isAr ? "✓ تم الحفظ" : "✓ Saved")
+                    : <><Save className="h-3.5 w-3.5" /> {dict.common.save}</>}
                 </button>
               </div>
 
@@ -281,12 +306,14 @@ export default function ScheduleForm({ providerId }: { providerId: string }) {
                 <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <div>
                     <label className="relative z-50 flex items-start gap-1 text-xs font-medium text-gray-500">
-                      وقت البداية
+                      {dict.schedule.startTime}
                       <FieldHint
                         hintKey={`day-${dayIndex}-start`}
                         activeKey={openHintKey}
                         setActiveKey={setOpenHintKey}
-                        text="أول وقت يسمح فيه النظام للمرضى بالانضمام للطابور أو الحجز المسبق وفق هذا اليوم."
+                        text={isAr
+                          ? "أول وقت يسمح فيه النظام للمرضى بالانضمام للطابور أو الحجز المسبق وفق هذا اليوم."
+                          : "Earliest time the system allows patients to join the queue or pre-book for this day."}
                       />
                     </label>
                     <input
@@ -298,12 +325,14 @@ export default function ScheduleForm({ providerId }: { providerId: string }) {
                   </div>
                   <div>
                     <label className="relative z-50 flex items-start gap-1 text-xs font-medium text-gray-500">
-                      وقت الانتهاء
+                      {dict.schedule.endTime}
                       <FieldHint
                         hintKey={`day-${dayIndex}-end`}
                         activeKey={openHintKey}
                         setActiveKey={setOpenHintKey}
-                        text="لا يمكن للمرضى الجدد الانضمام بعد هذا الوقت؛ من يمكن أن يكمّلوا يظل وفق وقت التشغيل لديك."
+                        text={isAr
+                          ? "لا يمكن للمرضى الجدد الانضمام بعد هذا الوقت؛ من يمكن أن يكمّلوا يظل وفق وقت التشغيل لديك."
+                          : "New patients cannot join after this time; existing ones can still be served."}
                       />
                     </label>
                     <input
@@ -315,12 +344,14 @@ export default function ScheduleForm({ providerId }: { providerId: string }) {
                   </div>
                   <div>
                     <label className="relative z-50 flex items-start gap-1 text-xs font-medium text-gray-500">
-                      بداية الاستراحة
+                      {isAr ? "بداية الاستراحة" : "Break Start"}
                       <FieldHint
                         hintKey={`day-${dayIndex}-break-start`}
                         activeKey={openHintKey}
                         setActiveKey={setOpenHintKey}
-                        text="بداية فترة لا تستقبل فيها الطابور (مثل غذاء)، اختياري؛ اتركه فارغاً إن لم يوجد وقت ثابت."
+                        text={isAr
+                          ? "بداية فترة لا تستقبل فيها الطابور (مثل غذاء)، اختياري؛ اتركه فارغاً إن لم يوجد وقت ثابت."
+                          : "Start of a recurring break (e.g. lunch), optional; leave empty if not fixed."}
                       />
                     </label>
                     <input
@@ -332,12 +363,14 @@ export default function ScheduleForm({ providerId }: { providerId: string }) {
                   </div>
                   <div>
                     <label className="relative z-50 flex items-start gap-1 text-xs font-medium text-gray-500">
-                      نهاية الاستراحة
+                      {isAr ? "نهاية الاستراحة" : "Break End"}
                       <FieldHint
                         hintKey={`day-${dayIndex}-break-end`}
                         activeKey={openHintKey}
                         setActiveKey={setOpenHintKey}
-                        text="عند هذا الوقت يُعتبر الطابور عاداً للعمل بعد الاستراحة."
+                        text={isAr
+                          ? "عند هذا الوقت يُعتبر الطابور عاداً للعمل بعد الاستراحة."
+                          : "At this time the queue resumes accepting patients after the break."}
                       />
                     </label>
                     <input
@@ -349,12 +382,12 @@ export default function ScheduleForm({ providerId }: { providerId: string }) {
                   </div>
                   <div>
                     <label className="relative z-50 flex items-start gap-1 text-xs font-medium text-gray-500">
-                      الحد الأقصى للمرضى النشطين
+                      {dict.schedule.maxPatients}
                       <FieldHint
                         hintKey={`day-${dayIndex}-max-active`}
                         activeKey={openHintKey}
                         setActiveKey={setOpenHintKey}
-                        text="أكبر عدد للمرضى الذين يكونون في وقت واحد بحالات طابور: جاهز، غير جاهز، مدعو، أو تحت الكشف."
+                        text={dict.schedule.maxPatientsHint}
                       />
                     </label>
                     <input
@@ -368,12 +401,12 @@ export default function ScheduleForm({ providerId }: { providerId: string }) {
                   </div>
                   <div>
                     <label className="relative z-50 flex items-start gap-1 text-xs font-medium text-gray-500">
-                      نافذة الطابور
+                      {dict.schedule.queueWindow}
                       <FieldHint
                         hintKey={`day-${dayIndex}-queue-window`}
                         activeKey={openHintKey}
                         setActiveKey={setOpenHintKey}
-                        text='عدد المرضى "الجاهزين" الذين يُسمَح بحجزهم دفعة واحدة؛ يقيّد ازدحام غرفة الانتظار دون قطع عددكم الكلي اليوم.'
+                        text={dict.schedule.queueWindowHint}
                       />
                     </label>
                     <input
@@ -387,12 +420,12 @@ export default function ScheduleForm({ providerId }: { providerId: string }) {
                   </div>
                   <div>
                     <label className="relative z-50 flex items-start gap-1 text-xs font-medium text-gray-500">
-                      فترة السماح (دقيقة)
+                      {dict.schedule.gracePeriod}
                       <FieldHint
                         hintKey={`day-${dayIndex}-grace`}
                         activeKey={openHintKey}
                         setActiveKey={setOpenHintKey}
-                        text="بعد استدعاء المريض لهذه المدة بالدقائق؛ إن لم يحضر قد يُؤجَّل أو يُعتبر متأخراً حسب سياسات التخطّي لديك."
+                        text={dict.schedule.gracePeriodHint}
                       />
                     </label>
                     <input
@@ -406,12 +439,12 @@ export default function ScheduleForm({ providerId }: { providerId: string }) {
                   </div>
                   <div>
                     <label className="relative z-50 flex items-start gap-1 text-xs font-medium text-gray-500">
-                      الحد الأقصى للحجوزات المستقبلية
+                      {dict.schedule.maxReservations}
                       <FieldHint
                         hintKey={`day-${dayIndex}-max-res`}
                         activeKey={openHintKey}
                         setActiveKey={setOpenHintKey}
-                        text='أكبر عدد أسماء في "قوائم الانتظار المسبقة" لهذا الاسم اليوم قبل أن يعبأ اليوم عند الحجز المسبق فقط.'
+                        text={dict.schedule.maxReservationsHint}
                       />
                     </label>
                     <input

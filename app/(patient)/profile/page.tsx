@@ -1,17 +1,22 @@
 import { createServer } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import { updatePatientProfile, updateAvatarUrl } from "./actions"
-import { UserCircle, Activity, FileText } from "lucide-react"
+import { UserCircle, Activity } from "lucide-react"
 import AvatarUpload from "@/components/profile/AvatarUpload"
 import ChangePasswordForm from "@/components/auth/ChangePasswordForm"
 import SubmitButton from "@/components/profile/SubmitButton"
+import { getTranslations } from "@/lib/i18n/server"
 
-export const metadata = {
-  title: "Profile Settings",
+export async function generateMetadata() {
+  const { dict } = await getTranslations()
+  return { title: `${dict.patient.profileTitle} | ${dict.common.appName}` }
 }
 
 export default async function ProfilePage() {
-  const supabase = await createServer()
+  const [supabase, { dict, locale }] = await Promise.all([
+    createServer(),
+    getTranslations(),
+  ])
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect("/login")
 
@@ -20,6 +25,8 @@ export default async function ProfilePage() {
     .select("*")
     .eq("id", user.id)
     .single()
+
+  const isAr = locale === "ar"
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
@@ -39,24 +46,24 @@ export default async function ProfilePage() {
           </div>
         </div>
         <div className="mt-6 text-center">
-          <h1 className="text-3xl font-black text-gray-900">إعدادات الحساب</h1>
-          <p className="mt-2 text-sm text-gray-500 font-medium">إدارة معلوماتك الشخصية والطبية</p>
+          <h1 className="text-3xl font-black text-gray-900">{dict.patient.profileTitle}</h1>
+          <p className="mt-2 text-sm text-gray-500 font-medium">{dict.patient.profileSubtitle}</p>
         </div>
       </div>
 
-      <form action={updatePatientProfile} className="space-y-8" dir="rtl">
+      <form action={updatePatientProfile} className="space-y-8">
         {/* Personal Info Card */}
         <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-gray-100 space-y-8">
           <h2 className="text-lg font-black text-gray-900 flex items-center gap-3">
             <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
               <UserCircle className="h-5 w-5" />
             </div>
-            المعلومات الشخصية
+            {dict.patient.personalInfo}
           </h2>
           
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <div>
-              <label htmlFor="fullName" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 mr-2">الاسم بالكامل</label>
+              <label htmlFor="fullName" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">{dict.patient.fullName}</label>
               <input
                 type="text"
                 id="fullName"
@@ -68,7 +75,9 @@ export default async function ProfilePage() {
             </div>
 
             <div>
-              <label htmlFor="email" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 mr-2">البريد الإلكتروني <span className="text-[8px] font-bold text-blue-400">(للقراءة فقط)</span></label>
+              <label htmlFor="email" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">
+                {dict.patient.email} <span className="text-[8px] font-bold text-blue-400">({dict.patient.emailReadOnly})</span>
+              </label>
               <input
                 type="email"
                 id="email"
@@ -79,7 +88,7 @@ export default async function ProfilePage() {
             </div>
 
             <div>
-              <label htmlFor="phone" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 mr-2">رقم الهاتف</label>
+              <label htmlFor="phone" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">{dict.patient.phone}</label>
               <input
                 type="tel"
                 id="phone"
@@ -91,21 +100,21 @@ export default async function ProfilePage() {
             </div>
 
             <div>
-              <label htmlFor="gender" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 mr-2">الجنس</label>
+              <label htmlFor="gender" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">{dict.patient.gender}</label>
               <select
                 id="gender"
                 name="gender"
                 defaultValue={profile?.gender || ""}
                 className="block w-full rounded-2xl border border-gray-100 bg-gray-50 px-5 py-3.5 text-sm font-bold focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/5 transition-all"
               >
-                <option value="">اختر...</option>
-                <option value="male">ذكر</option>
-                <option value="female">أنثى</option>
+                <option value="">{isAr ? "اختر..." : "Select..."}</option>
+                <option value="male">{dict.patient.male}</option>
+                <option value="female">{dict.patient.female}</option>
               </select>
             </div>
 
             <div className="sm:col-span-2">
-              <label htmlFor="dateOfBirth" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 mr-2">تاريخ الميلاد</label>
+              <label htmlFor="dateOfBirth" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">{dict.patient.dateOfBirth}</label>
               <input
                 type="date"
                 id="dateOfBirth"
@@ -123,11 +132,11 @@ export default async function ProfilePage() {
              <div className="h-10 w-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
               <Activity className="h-5 w-5" />
             </div>
-            السجل الطبي
+            {isAr ? "السجل الطبي" : "Medical History"}
           </h2>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <div>
-              <label htmlFor="bloodType" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 mr-2">فصيلة الدم</label>
+              <label htmlFor="bloodType" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">{isAr ? "فصيلة الدم" : "Blood Type"}</label>
               <select
                 id="bloodType"
                 name="bloodType"
@@ -135,7 +144,7 @@ export default async function ProfilePage() {
                 className="block w-full rounded-2xl border border-gray-100 bg-gray-50 px-5 py-3.5 text-sm font-bold focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/5 transition-all"
                 dir="ltr"
               >
-                <option value="">غير محدد</option>
+                <option value="">{isAr ? "غير محدد" : "Not specified"}</option>
                 <option value="A+">A+</option><option value="A-">A-</option>
                 <option value="B+">B+</option><option value="B-">B-</option>
                 <option value="AB+">AB+</option><option value="AB-">AB-</option>
@@ -144,36 +153,36 @@ export default async function ProfilePage() {
             </div>
 
             <div>
-              <label htmlFor="chronicDiseases" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 mr-2">الأمراض المزمنة</label>
+              <label htmlFor="chronicDiseases" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">{isAr ? "الأمراض المزمنة" : "Chronic Diseases"}</label>
               <input
                 type="text"
                 id="chronicDiseases"
                 name="chronicDiseases"
                 defaultValue={profile?.chronic_diseases || ""}
-                placeholder="سكري، ضغط..."
+                placeholder={isAr ? "سكري، ضغط..." : "Diabetes, hypertension..."}
                 className="block w-full rounded-2xl border border-gray-100 px-5 py-3.5 text-sm font-bold focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/5 bg-gray-50 focus:bg-white transition-all"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label htmlFor="allergies" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 mr-2">الحساسية</label>
+              <label htmlFor="allergies" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">{isAr ? "الحساسية" : "Allergies"}</label>
               <input
                 type="text"
                 id="allergies"
                 name="allergies"
                 defaultValue={profile?.allergies || ""}
-                placeholder="بنسيلين، أطعمة..."
+                placeholder={isAr ? "بنسيلين، أطعمة..." : "Penicillin, food..."}
                 className="block w-full rounded-2xl border border-gray-100 px-5 py-3.5 text-sm font-bold focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/5 bg-gray-50 focus:bg-white transition-all"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label htmlFor="currentMedications" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 mr-2">الأدوية الحالية</label>
+              <label htmlFor="currentMedications" className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">{isAr ? "الأدوية الحالية" : "Current Medications"}</label>
               <textarea
                 id="currentMedications"
                 name="currentMedications"
                 defaultValue={profile?.current_medications || ""}
-                placeholder="أذكر أي أدوية تتناولها بانتظام..."
+                placeholder={isAr ? "أذكر أي أدوية تتناولها بانتظام..." : "List any medications you take regularly..."}
                 rows={3}
                 className="block w-full rounded-2xl border border-gray-100 px-5 py-3.5 text-sm font-bold focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/5 bg-gray-50 focus:bg-white transition-all resize-none"
               ></textarea>
@@ -189,14 +198,14 @@ export default async function ProfilePage() {
                type="reset"
                className="hidden sm:flex h-14 px-8 items-center justify-center rounded-2xl border border-gray-200 text-gray-400 font-bold hover:bg-gray-50 transition-all"
             >
-              إلغاء
+              {dict.common.cancel}
             </button>
           </div>
         </div>
       </form>
 
       {profile?.auth_provider !== 'google' && (
-        <div className="mt-8 pb-20" dir="rtl">
+        <div className="mt-8 pb-20">
           <ChangePasswordForm userEmail={user.email!} />
         </div>
       )}

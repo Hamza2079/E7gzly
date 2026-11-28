@@ -3,8 +3,12 @@
 import { useState, useEffect } from "react"
 import { completeProfile } from "./actions"
 import { createClient } from "@/lib/supabase/client"
+import { useTranslation } from "@/lib/i18n/client"
+import LanguageToggle from "@/components/ui/LanguageToggle"
 
 export default function CompleteProfilePage() {
+  const { dict, locale, dir } = useTranslation()
+  const isAr = locale === "ar"
   const [role, setRole] = useState<"patient" | "doctor" | null>(null)
   const [specialties, setSpecialties] = useState<{ id: string; name: string; name_ar: string | null }[]>([])
   const [services, setServices] = useState<{name: string, price: string}[]>([{name: "", price: ""}])
@@ -31,36 +35,44 @@ export default function CompleteProfilePage() {
   }, [])
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12" dir="rtl">
-      <div className="w-full max-w-lg space-y-8 rounded-xl bg-white p-8 shadow-lg">
+    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12 relative" dir={dir}>
+      <div className="absolute top-6 end-6">
+        <LanguageToggle />
+      </div>
+
+      <div className="w-full max-w-lg space-y-8 rounded-2xl bg-white p-8 shadow-lg border border-gray-100">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-blue-600">E7gzly</h1>
-          <h2 className="mt-4 text-xl font-bold text-gray-900">إكمال الملف الشخصي</h2>
+          <h1 className="text-2xl font-bold text-blue-600">{dict.common.appName}</h1>
+          <h2 className="mt-4 text-xl font-bold text-gray-900">
+            {isAr ? "إكمال الملف الشخصي" : "Complete Your Profile"}
+          </h2>
           <p className="mt-1 text-sm text-gray-500">
-            أخبرنا قليلاً عن نفسك للبدء
+            {isAr ? "أخبرنا قليلاً عن نفسك للبدء" : "Tell us a little about yourself to get started"}
           </p>
         </div>
 
         {/* Step 1: Role selection */}
         {!role && (
           <div className="space-y-4">
-            <p className="text-center text-sm font-medium text-gray-700">أنا...</p>
+            <p className="text-center text-sm font-medium text-gray-700">
+              {isAr ? "أنا..." : "I am a..."}
+            </p>
             <div className="grid grid-cols-2 gap-4">
               <button
                 onClick={() => setRole("patient")}
                 className="flex flex-col items-center gap-3 rounded-xl border-2 border-gray-200 p-6 transition-all hover:border-blue-500 hover:bg-blue-50"
               >
                 <span className="text-4xl">🏥</span>
-                <span className="font-semibold text-gray-900">مريض</span>
-                <span className="text-xs text-gray-500">حجز المواعيد</span>
+                <span className="font-semibold text-gray-900">{dict.dashboard.patientRole}</span>
+                <span className="text-xs text-gray-500">{isAr ? "حجز المواعيد" : "Book appointments"}</span>
               </button>
               <button
                 onClick={() => setRole("doctor")}
                 className="flex flex-col items-center gap-3 rounded-xl border-2 border-gray-200 p-6 transition-all hover:border-blue-500 hover:bg-blue-50"
               >
                 <span className="text-4xl">🩺</span>
-                <span className="font-semibold text-gray-900">طبيب</span>
-                <span className="text-xs text-gray-500">استقبال المرضى</span>
+                <span className="font-semibold text-gray-900">{dict.dashboard.doctorRole}</span>
+                <span className="text-xs text-gray-500">{isAr ? "استقبال المرضى" : "Receive patients"}</span>
               </button>
             </div>
           </div>
@@ -71,25 +83,23 @@ export default function CompleteProfilePage() {
           <form action={completeProfile} className="space-y-4">
             <input type="hidden" name="role" value={role} />
 
-            {/* Back button */}
             <button
               type="button"
               onClick={() => setRole(null)}
               className="text-sm text-blue-600 hover:underline"
             >
-              ← تغيير الدور
+              {isAr ? "← تغيير الدور" : "← Change Role"}
             </button>
 
-            {/* Common fields */}
             <div>
               <label htmlFor="fullName" className="block text-sm font-medium text-gray-700">
-                الاسم الكامل *
+                {dict.auth.fullName} *
               </label>
               <input
                 id="fullName"
                 name="fullName"
                 type="text"
-                placeholder="أحمد حسن"
+                placeholder={dict.auth.fullNamePlaceholder}
                 className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 required
               />
@@ -97,23 +107,22 @@ export default function CompleteProfilePage() {
 
             <div>
               <label htmlFor="phone" className="block text-sm font-medium text-gray-700">
-                رقم الهاتف
+                {dict.auth.phone}
               </label>
               <input
                 id="phone"
                 name="phone"
                 type="tel"
-                placeholder="+201234567890"
+                placeholder={dict.auth.phonePlaceholder}
                 className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-left"
                 dir="ltr"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              {/* Gender */}
               <div>
                 <label htmlFor="gender" className="block text-sm font-medium text-gray-700">
-                  الجنس *
+                  {dict.patient.gender} *
                 </label>
                 <select
                   id="gender"
@@ -121,16 +130,15 @@ export default function CompleteProfilePage() {
                   className="mt-1 block w-full rounded-lg border bg-white px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   required
                 >
-                  <option value="">اختر</option>
-                  <option value="male">ذكر</option>
-                  <option value="female">أنثى</option>
+                  <option value="">{isAr ? "اختر" : "Select"}</option>
+                  <option value="male">{dict.patient.male}</option>
+                  <option value="female">{dict.patient.female}</option>
                 </select>
               </div>
 
-              {/* Date of Birth */}
               <div>
                 <label htmlFor="dateOfBirth" className="block text-sm font-medium text-gray-700">
-                  تاريخ الميلاد *
+                  {dict.patient.dateOfBirth} *
                 </label>
                 <input
                   id="dateOfBirth"
@@ -143,16 +151,19 @@ export default function CompleteProfilePage() {
               </div>
             </div>
 
-            {/* Patient-specific fields (Medical History) */}
             {role === "patient" && (
               <div className="space-y-4 border-t pt-4">
-                <p className="text-sm font-semibold text-gray-900">التاريخ الطبي (اختياري)</p>
-                
+                <p className="text-sm font-semibold text-gray-900">
+                  {isAr ? "التاريخ الطبي (اختياري)" : "Medical History (optional)"}
+                </p>
+
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="bloodType" className="block text-sm font-medium text-gray-700">فصيلة الدم</label>
+                    <label htmlFor="bloodType" className="block text-sm font-medium text-gray-700">
+                      {isAr ? "فصيلة الدم" : "Blood Type"}
+                    </label>
                     <select id="bloodType" name="bloodType" className="mt-1 block w-full rounded-lg border bg-white px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-left" dir="ltr">
-                      <option value="">غير معروف</option>
+                      <option value="">{isAr ? "غير معروف" : "Unknown"}</option>
                       <option value="A+">A+</option><option value="A-">A-</option>
                       <option value="B+">B+</option><option value="B-">B-</option>
                       <option value="AB+">AB+</option><option value="AB-">AB-</option>
@@ -160,32 +171,39 @@ export default function CompleteProfilePage() {
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="allergies" className="block text-sm font-medium text-gray-700">حساسية من أدوية أو أطعمة</label>
-                    <input id="allergies" name="allergies" type="text" placeholder="مثال: البنسلين" className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+                    <label htmlFor="allergies" className="block text-sm font-medium text-gray-700">
+                      {isAr ? "حساسية من أدوية أو أطعمة" : "Drug or Food Allergies"}
+                    </label>
+                    <input id="allergies" name="allergies" type="text" placeholder={isAr ? "مثال: البنسلين" : "e.g. Penicillin"} className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="chronicDiseases" className="block text-sm font-medium text-gray-700">أمراض مزمنة (إن وجدت)</label>
-                  <input id="chronicDiseases" name="chronicDiseases" type="text" placeholder="مثال: السكري، ضغط الدم" className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+                  <label htmlFor="chronicDiseases" className="block text-sm font-medium text-gray-700">
+                    {isAr ? "أمراض مزمنة (إن وجدت)" : "Chronic Diseases (if any)"}
+                  </label>
+                  <input id="chronicDiseases" name="chronicDiseases" type="text" placeholder={isAr ? "مثال: السكري، ضغط الدم" : "e.g. Diabetes, Hypertension"} className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
                 </div>
-                
+
                 <div>
-                  <label htmlFor="currentMedications" className="block text-sm font-medium text-gray-700">الأدوية الحالية</label>
-                  <textarea id="currentMedications" name="currentMedications" rows={2} placeholder="الأدوية التي تتناولها بانتظام" className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"></textarea>
+                  <label htmlFor="currentMedications" className="block text-sm font-medium text-gray-700">
+                    {isAr ? "الأدوية الحالية" : "Current Medications"}
+                  </label>
+                  <textarea id="currentMedications" name="currentMedications" rows={2} placeholder={isAr ? "الأدوية التي تتناولها بانتظام" : "Medications you take regularly"} className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"></textarea>
                 </div>
               </div>
             )}
 
-            {/* Doctor-specific fields */}
             {role === "doctor" && (
               <>
                 <hr className="my-4" />
-                <p className="text-sm font-semibold text-gray-900">المعلومات المهنية</p>
+                <p className="text-sm font-semibold text-gray-900">
+                  {isAr ? "المعلومات المهنية" : "Professional Information"}
+                </p>
 
                 <div>
                   <label htmlFor="licenseNumber" className="block text-sm font-medium text-gray-700">
-                    رقم الترخيص الطبي *
+                    {isAr ? "رقم الترخيص الطبي *" : "Medical License Number *"}
                   </label>
                   <input
                     id="licenseNumber"
@@ -200,7 +218,7 @@ export default function CompleteProfilePage() {
 
                 <div>
                   <label htmlFor="specialtyId" className="block text-sm font-medium text-gray-700">
-                    التخصص *
+                    {isAr ? "التخصص *" : "Specialty *"}
                   </label>
                   <select
                     id="specialtyId"
@@ -208,10 +226,10 @@ export default function CompleteProfilePage() {
                     className="mt-1 block w-full rounded-lg border bg-white px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                     required
                   >
-                    <option value="">اختر التخصص</option>
+                    <option value="">{isAr ? "اختر التخصص" : "Select Specialty"}</option>
                     {specialties.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.name_ar || s.name}
+                        {(isAr ? s.name_ar : s.name) || s.name}
                       </option>
                     ))}
                   </select>
@@ -219,13 +237,13 @@ export default function CompleteProfilePage() {
 
                 <div>
                   <label htmlFor="bio" className="block text-sm font-medium text-gray-700">
-                    نبذة / المؤهلات *
+                    {isAr ? "نبذة / المؤهلات *" : "Bio / Qualifications *"}
                   </label>
                   <textarea
                     id="bio"
                     name="bio"
                     rows={3}
-                    placeholder="خبراتك، تعليمك، تخصصاتك الدقيقة..."
+                    placeholder={isAr ? "خبراتك، تعليمك، تخصصاتك الدقيقة..." : "Your experience, education, subspecialties..."}
                     className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                     required
                   />
@@ -233,7 +251,7 @@ export default function CompleteProfilePage() {
 
                 <div>
                   <label htmlFor="yearsOfExperience" className="block text-sm font-medium text-gray-700">
-                    سنوات الخبرة
+                    {isAr ? "سنوات الخبرة" : "Years of Experience"}
                   </label>
                   <input
                     id="yearsOfExperience"
@@ -245,38 +263,39 @@ export default function CompleteProfilePage() {
                   />
                 </div>
 
-                {/* Dynamic Services */}
                 <div className="rounded-xl border border-blue-100 bg-blue-50/30 p-4">
                   <div className="mb-3 flex items-center justify-between">
-                    <label className="text-sm font-medium text-gray-900">الخدمات وأسعارها *</label>
+                    <label className="text-sm font-medium text-gray-900">
+                      {isAr ? "الخدمات وأسعارها *" : "Services & Fees *"}
+                    </label>
                     <button type="button" onClick={addService} className="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 bg-white px-2 py-1 rounded shadow-sm border border-blue-100">
-                      + إضافة خدمة
+                      {isAr ? "+ إضافة خدمة" : "+ Add Service"}
                     </button>
                   </div>
                   <input type="hidden" name="services" value={JSON.stringify(services)} />
                   <div className="space-y-3">
                     {services.map((srv, idx) => (
                       <div key={idx} className="flex gap-2 items-start">
-                        <input 
-                          type="text" 
+                        <input
+                          type="text"
                           value={srv.name}
                           onChange={(e) => updateService(idx, "name", e.target.value)}
-                          placeholder="اسم الخدمة (كشف، استشارة...)" 
+                          placeholder={isAr ? "اسم الخدمة (كشف، استشارة...)" : "Service name (Consultation...)"}
                           className="flex-1 rounded-lg border px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
                           required
                         />
                         <div className="relative w-28">
-                          <input 
-                            type="number" 
+                          <input
+                            type="number"
                             value={srv.price}
                             onChange={(e) => updateService(idx, "price", e.target.value)}
-                            placeholder="السعر" 
+                            placeholder={isAr ? "السعر" : "Price"}
                             min="0"
-                            className="w-full rounded-lg border px-3 py-2 pr-8 text-sm focus:border-blue-500 focus:outline-none text-left"
+                            className="w-full rounded-lg border px-3 py-2 pr-10 text-sm focus:border-blue-500 focus:outline-none text-left"
                             dir="ltr"
                             required
                           />
-                          <span className="absolute right-3 top-2 text-xs text-gray-400">ر.س</span>
+                          <span className="absolute right-3 top-2 text-xs text-gray-400">{isAr ? "ج.م" : "EGP"}</span>
                         </div>
                         {services.length > 1 && (
                           <button type="button" onClick={() => removeService(idx)} className="mt-1 text-red-500 hover:text-red-700 p-1">
@@ -290,33 +309,33 @@ export default function CompleteProfilePage() {
 
                 <div>
                   <label htmlFor="clinicName" className="block text-sm font-medium text-gray-700">
-                    اسم العيادة
+                    {isAr ? "اسم العيادة" : "Clinic Name"}
                   </label>
                   <input
                     id="clinicName"
                     name="clinicName"
                     type="text"
-                    placeholder="عيادة الشفاء"
+                    placeholder={isAr ? "عيادة الشفاء" : "Al-Shifa Clinic"}
                     className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
 
                 <div>
                   <label htmlFor="clinicAddress" className="block text-sm font-medium text-gray-700">
-                    عنوان العيادة
+                    {isAr ? "عنوان العيادة" : "Clinic Address"}
                   </label>
                   <input
                     id="clinicAddress"
                     name="clinicAddress"
                     type="text"
-                    placeholder="شارع 9، المعادي"
+                    placeholder={isAr ? "شارع 9، المعادي" : "9th St, Maadi"}
                     className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
 
                 <div>
                   <label htmlFor="city" className="block text-sm font-medium text-gray-700">
-                    المدينة *
+                    {isAr ? "المدينة *" : "City *"}
                   </label>
                   <select
                     id="city"
@@ -324,14 +343,14 @@ export default function CompleteProfilePage() {
                     className="mt-1 block w-full rounded-lg border bg-white px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                     required
                   >
-                    <option value="">اختر المدينة</option>
-                    <option value="Cairo">القاهرة</option>
-                    <option value="Alexandria">الإسكندرية</option>
-                    <option value="Giza">الجيزة</option>
-                    <option value="Mansoura">المنصورة</option>
-                    <option value="Tanta">طنطا</option>
-                    <option value="Aswan">أسوان</option>
-                    <option value="Luxor">الأقصر</option>
+                    <option value="">{isAr ? "اختر المدينة" : "Select City"}</option>
+                    <option value="Cairo">{isAr ? "القاهرة" : "Cairo"}</option>
+                    <option value="Alexandria">{isAr ? "الإسكندرية" : "Alexandria"}</option>
+                    <option value="Giza">{isAr ? "الجيزة" : "Giza"}</option>
+                    <option value="Mansoura">{isAr ? "المنصورة" : "Mansoura"}</option>
+                    <option value="Tanta">{isAr ? "طنطا" : "Tanta"}</option>
+                    <option value="Aswan">{isAr ? "أسوان" : "Aswan"}</option>
+                    <option value="Luxor">{isAr ? "الأقصر" : "Luxor"}</option>
                   </select>
                 </div>
               </>
@@ -341,7 +360,9 @@ export default function CompleteProfilePage() {
               type="submit"
               className="w-full rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
             >
-              {role === "doctor" ? "إرسال للمراجعة" : "إتمام الملف الشخصي"}
+              {role === "doctor"
+                ? (isAr ? "إرسال للمراجعة" : "Submit for Review")
+                : (isAr ? "إتمام الملف الشخصي" : "Complete Profile")}
             </button>
           </form>
         )}

@@ -1,13 +1,15 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
-import { Search, SlidersHorizontal, MapPin, Stethoscope } from "lucide-react"
+import { Search, MapPin, Stethoscope } from "lucide-react"
 import { useTransition } from "react"
+import { useTranslation } from "@/lib/i18n/client"
 
 export default function DoctorFilters() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [isPending, startTransition] = useTransition()
+  const { dict, locale } = useTranslation()
 
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -35,37 +37,45 @@ export default function DoctorFilters() {
   return (
     <form onSubmit={handleSearch} className="flex flex-col md:flex-row items-center gap-3 w-full max-w-3xl">
       <div className="relative w-full flex-1">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+        <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
         <input 
           name="q"
           defaultValue={searchParams.get("q") || ""}
-          placeholder="ابحث عن اسم الطبيب..."
-          className="w-full pr-10 pl-4 py-3 rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+          placeholder={dict.doctors.searchPlaceholder}
+          className="w-full ps-10 pe-4 py-3 rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
         />
       </div>
 
       <div className="flex w-full md:w-auto gap-3">
         <div className="relative w-full md:w-40">
-          <MapPin className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-          <select name="city" defaultValue={searchParams.get("city") || ""} className="w-full pr-9 pl-8 py-3 rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-sm appearance-none cursor-pointer">
-            <option value="">كل المدن</option>
-            <option value="Cairo">القاهرة</option>
-            <option value="Alexandria">الإسكندرية</option>
-            <option value="Mansoura">المنصورة</option>
-            <option value="Giza">الجيزة</option>
+          <MapPin className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <select 
+            name="city" 
+            defaultValue={searchParams.get("city") || ""} 
+            className="w-full ps-9 pe-8 py-3 rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-sm appearance-none cursor-pointer"
+          >
+            <option value="">{dict.doctors.allCities}</option>
+            <option value="Cairo">{locale === "ar" ? "القاهرة" : "Cairo"}</option>
+            <option value="Alexandria">{locale === "ar" ? "الإسكندرية" : "Alexandria"}</option>
+            <option value="Mansoura">{locale === "ar" ? "المنصورة" : "Mansoura"}</option>
+            <option value="Giza">{locale === "ar" ? "الجيزة" : "Giza"}</option>
           </select>
         </div>
 
         <div className="relative w-full md:w-48">
-          <Stethoscope className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-          <select name="spec" defaultValue={searchParams.get("spec") || ""} className="w-full pr-9 pl-8 py-3 rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-sm appearance-none cursor-pointer">
-            <option value="">كل التخصصات</option>
-            <option value="طب الأطفال">طب الأطفال</option>
-            <option value="أمراض القلب">أمراض القلب</option>
-            <option value="الجلدية">الجلدية</option>
-            <option value="المخ والأعصاب">المخ والأعصاب</option>
-            <option value="العيون">العيون</option>
-            <option value="الأسنان">الأسنان</option>
+          <Stethoscope className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <select 
+            name="spec" 
+            defaultValue={searchParams.get("spec") || ""} 
+            className="w-full ps-9 pe-8 py-3 rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-sm appearance-none cursor-pointer"
+          >
+            <option value="">{dict.doctors.allSpecialties}</option>
+            <option value="طب الأطفال">{dict.doctors.pediatrics}</option>
+            <option value="أمراض القلب">{dict.doctors.cardiology}</option>
+            <option value="الجلدية">{dict.doctors.dermatology}</option>
+            <option value="المخ والأعصاب">{dict.doctors.neurology}</option>
+            <option value="العيون">{dict.doctors.ophthalmology}</option>
+            <option value="الأسنان">{dict.doctors.dentistry}</option>
           </select>
         </div>
       </div>
@@ -76,7 +86,7 @@ export default function DoctorFilters() {
           disabled={isPending}
           className="flex-1 md:flex-none px-6 py-3 text-sm font-bold text-white bg-blue-600 rounded-2xl shadow-sm hover:bg-blue-700 transition"
         >
-          {isPending ? "..." : "بحث"}
+          {isPending ? "..." : dict.common.search}
         </button>
 
         {(searchParams.has("q") || searchParams.has("city") || searchParams.has("spec")) && (
@@ -86,7 +96,7 @@ export default function DoctorFilters() {
             disabled={isPending}
             className="px-4 py-3 text-sm font-bold text-gray-500 bg-gray-100 rounded-2xl hover:bg-gray-200 transition shrink-0"
           >
-            مسح
+            {dict.common.clear}
           </button>
         )}
       </div>

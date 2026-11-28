@@ -5,8 +5,11 @@ import GoogleLoginButton from "@/components/auth/GoogleLoginButton"
 import { signUpWithCredentials } from "@/app/(auth)/actions"
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/client"
+import { useTranslation } from "@/lib/i18n/client"
+import LanguageToggle from "@/components/ui/LanguageToggle"
 
 export default function RegisterPage() {
+  const { dict, locale, dir } = useTranslation()
   const [role, setRole] = useState("patient")
   const [specialties, setSpecialties] = useState<{ id: string; name: string; name_ar: string | null }[]>([])
   const [services, setServices] = useState<{name: string, price: string}[]>([{name: "", price: ""}])
@@ -32,14 +35,18 @@ export default function RegisterPage() {
   }, [])
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12" dir="rtl">
-      <div className="w-full max-w-md space-y-8 rounded-xl bg-white p-8 shadow-lg">
+    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12 relative" dir={dir}>
+      <div className="absolute top-6 end-6">
+        <LanguageToggle />
+      </div>
+
+      <div className="w-full max-w-md space-y-8 rounded-2xl bg-white p-8 shadow-lg border border-gray-100">
         <div className="text-center">
           <Link href="/" className="text-2xl font-bold text-blue-600">
-            إحجزلي
+            {dict.common.appName}
           </Link>
-          <h1 className="mt-4 text-2xl font-bold text-gray-900">إنشاء حساب جديد</h1>
-          <p className="mt-1 text-sm text-gray-500">ابدأ في حجز مواعيدك بكل سهولة</p>
+          <h1 className="mt-4 text-2xl font-bold text-gray-900">{dict.auth.registerTitle}</h1>
+          <p className="mt-1 text-sm text-gray-500">{dict.auth.registerSubtitle}</p>
         </div>
 
         <form action={signUpWithCredentials} className="space-y-4">
@@ -48,14 +55,14 @@ export default function RegisterPage() {
           {/* Full Name */}
           <div>
             <label htmlFor="fullName" className="block text-sm font-medium text-gray-700">
-              الاسم الكامل *
+              {dict.auth.fullName} *
             </label>
             <input
               id="fullName"
               name="fullName"
               type="text"
-              placeholder="أحمد حسن"
-              className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              placeholder={dict.auth.fullNamePlaceholder}
+              className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-start"
               required
             />
           </div>
@@ -63,15 +70,14 @@ export default function RegisterPage() {
           {/* Email */}
           <div>
             <label htmlFor="reg-email" className="block text-sm font-medium text-gray-700">
-              البريد الإلكتروني *
+              {dict.auth.email} *
             </label>
             <input
               id="reg-email"
               name="email"
               type="email"
-              placeholder="you@example.com"
-              className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-left"
-              dir="ltr"
+              placeholder={dict.auth.emailPlaceholder}
+              className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-start"
               required
             />
           </div>
@@ -79,15 +85,14 @@ export default function RegisterPage() {
           {/* Phone */}
           <div>
             <label htmlFor="phone" className="block text-sm font-medium text-gray-700">
-              رقم الهاتف
+              {dict.auth.phone}
             </label>
             <input
               id="phone"
               name="phone"
               type="tel"
-              placeholder="+201234567890"
-              className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-left"
-              dir="ltr"
+              placeholder={dict.auth.phonePlaceholder}
+              className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-start"
             />
           </div>
 
@@ -95,31 +100,30 @@ export default function RegisterPage() {
             {/* Gender */}
             <div>
               <label htmlFor="gender" className="block text-sm font-medium text-gray-700">
-                النوع *
+                {locale === "ar" ? "النوع *" : "Gender *"}
               </label>
               <select
                 id="gender"
                 name="gender"
-                className="mt-1 block w-full rounded-lg border bg-white px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="mt-1 block w-full rounded-lg border bg-white px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-start"
                 required
               >
-                <option value="">اختر</option>
-                <option value="male">ذكر</option>
-                <option value="female">أنثى</option>
+                <option value="">{locale === "ar" ? "اختر" : "Select"}</option>
+                <option value="male">{locale === "ar" ? "ذكر" : "Male"}</option>
+                <option value="female">{locale === "ar" ? "أنثى" : "Female"}</option>
               </select>
             </div>
 
             {/* Date of Birth */}
             <div>
               <label htmlFor="dateOfBirth" className="block text-sm font-medium text-gray-700">
-                تاريخ الميلاد *
+                {locale === "ar" ? "تاريخ الميلاد *" : "Date of Birth *"}
               </label>
               <input
                 id="dateOfBirth"
                 name="dateOfBirth"
                 type="date"
-                className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-left"
-                dir="ltr"
+                className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-start"
                 required
               />
             </div>
@@ -128,44 +132,43 @@ export default function RegisterPage() {
           {/* Password */}
           <div>
             <label htmlFor="reg-password" className="block text-sm font-medium text-gray-700">
-              كلمة المرور *
+              {dict.auth.password} *
             </label>
             <input
               id="reg-password"
               name="password"
               type="password"
-              placeholder="••••••••"
-              className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-left"
-              dir="ltr"
+              placeholder={dict.auth.passwordPlaceholder}
+              className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-start"
               required
             />
           </div>
 
           {/* Role Selection */}
           <div>
-            <label className="block text-sm font-medium text-gray-700">أنا أسجل كـ</label>
+            <label className="block text-sm font-medium text-gray-700">{dict.auth.role}</label>
             <div className="mt-2 grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setRole("patient")}
-                className={`rounded-lg border-2 px-4 py-2.5 text-sm font-medium transition-all ${
+                className={`rounded-xl border-2 px-4 py-2.5 text-sm font-bold transition-all ${
                   role === "patient"
-                    ? "border-blue-600 bg-blue-50 text-blue-700"
+                    ? "border-blue-600 bg-blue-50 text-blue-700 shadow-sm"
                     : "border-gray-200 text-gray-600 hover:border-gray-300"
                 }`}
               >
-                🏥 مريض
+                🏥 {dict.dashboard.patientRole}
               </button>
               <button
                 type="button"
                 onClick={() => setRole("provider")}
-                className={`rounded-lg border-2 px-4 py-2.5 text-sm font-medium transition-all ${
+                className={`rounded-xl border-2 px-4 py-2.5 text-sm font-bold transition-all ${
                   role === "provider"
-                    ? "border-blue-600 bg-blue-50 text-blue-700"
+                    ? "border-blue-600 bg-blue-50 text-blue-700 shadow-sm"
                     : "border-gray-200 text-gray-600 hover:border-gray-300"
                 }`}
               >
-                🩺 طبيب
+                🩺 {dict.dashboard.doctorRole}
               </button>
             </div>
           </div>
@@ -173,13 +176,17 @@ export default function RegisterPage() {
           {/* Patient-specific fields (Medical History) */}
           {role === "patient" && (
             <div className="space-y-4 border-t pt-4">
-              <p className="text-sm font-semibold text-gray-900">التاريخ الطبي (اختياري)</p>
+              <p className="text-sm font-semibold text-gray-900">
+                {locale === "ar" ? "التاريخ الطبي (اختياري)" : "Medical History (Optional)"}
+              </p>
               
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="bloodType" className="block text-sm font-medium text-gray-700">فصيلة الدم</label>
-                  <select id="bloodType" name="bloodType" className="mt-1 block w-full rounded-lg border bg-white px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-left" dir="ltr">
-                    <option value="">غير معروف</option>
+                  <label htmlFor="bloodType" className="block text-sm font-medium text-gray-700">
+                    {locale === "ar" ? "فصيلة الدم" : "Blood Type"}
+                  </label>
+                  <select id="bloodType" name="bloodType" className="mt-1 block w-full rounded-lg border bg-white px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-start">
+                    <option value="">{locale === "ar" ? "غير معروف" : "Unknown"}</option>
                     <option value="A+">A+</option><option value="A-">A-</option>
                     <option value="B+">B+</option><option value="B-">B-</option>
                     <option value="AB+">AB+</option><option value="AB-">AB-</option>
@@ -187,19 +194,25 @@ export default function RegisterPage() {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="allergies" className="block text-sm font-medium text-gray-700">حساسية من أدوية أو أطعمة</label>
-                  <input id="allergies" name="allergies" type="text" placeholder="مثال: البنسلين" className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+                  <label htmlFor="allergies" className="block text-sm font-medium text-gray-700">
+                    {locale === "ar" ? "حساسية من أدوية أو أطعمة" : "Allergies"}
+                  </label>
+                  <input id="allergies" name="allergies" type="text" placeholder={locale === "ar" ? "مثال: البنسلين" : "e.g. Penicillin"} className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-start" />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="chronicDiseases" className="block text-sm font-medium text-gray-700">أمراض مزمنة (إن وجدت)</label>
-                <input id="chronicDiseases" name="chronicDiseases" type="text" placeholder="مثال: السكري، ضغط الدم" className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+                <label htmlFor="chronicDiseases" className="block text-sm font-medium text-gray-700">
+                  {locale === "ar" ? "أمراض مزمنة (إن وجدت)" : "Chronic Conditions"}
+                </label>
+                <input id="chronicDiseases" name="chronicDiseases" type="text" placeholder={locale === "ar" ? "مثال: السكري، ضغط الدم" : "e.g. Diabetes, Hypertension"} className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-start" />
               </div>
               
               <div>
-                <label htmlFor="currentMedications" className="block text-sm font-medium text-gray-700">الأدوية الحالية</label>
-                <textarea id="currentMedications" name="currentMedications" rows={2} placeholder="الأدوية التي تتناولها بانتظام" className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"></textarea>
+                <label htmlFor="currentMedications" className="block text-sm font-medium text-gray-700">
+                  {locale === "ar" ? "الأدوية الحالية" : "Current Medications"}
+                </label>
+                <textarea id="currentMedications" name="currentMedications" rows={2} placeholder={locale === "ar" ? "الأدوية التي تتناولها بانتظام" : "Medications you take regularly"} className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-start"></textarea>
               </div>
             </div>
           )}
@@ -207,37 +220,38 @@ export default function RegisterPage() {
           {/* Doctor-specific fields */}
           {role === "provider" && (
             <div className="space-y-4 border-t pt-4">
-              <p className="text-sm font-semibold text-gray-900">المعلومات المهنية</p>
+              <p className="text-sm font-semibold text-gray-900">
+                {locale === "ar" ? "المعلومات المهنية" : "Professional Info"}
+              </p>
 
               <div>
                 <label htmlFor="licenseNumber" className="block text-sm font-medium text-gray-700">
-                  رقم الترخيص الطبي *
+                  {locale === "ar" ? "رقم الترخيص الطبي *" : "Medical License Number *"}
                 </label>
                 <input
                   id="licenseNumber"
                   name="licenseNumber"
                   type="text"
                   placeholder="e.g. EG-12345"
-                  className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-left"
-                  dir="ltr"
+                  className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-start"
                   required
                 />
               </div>
 
               <div>
                 <label htmlFor="specialtyId" className="block text-sm font-medium text-gray-700">
-                  التخصص *
+                  {locale === "ar" ? "التخصص *" : "Specialty *"}
                 </label>
                 <select
                   id="specialtyId"
                   name="specialtyId"
-                  className="mt-1 block w-full rounded-lg border bg-white px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="mt-1 block w-full rounded-lg border bg-white px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-start"
                   required
                 >
-                  <option value="">اختر التخصص</option>
+                  <option value="">{dict.doctors.allSpecialties}</option>
                   {specialties.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.name_ar || s.name}
+                      {locale === "ar" ? (s.name_ar || s.name) : s.name}
                     </option>
                   ))}
                 </select>
@@ -245,32 +259,34 @@ export default function RegisterPage() {
 
               <div>
                 <label htmlFor="bio" className="block text-sm font-medium text-gray-700">
-                  نبذة / المؤهلات *
+                  {locale === "ar" ? "نبذة / المؤهلات *" : "Bio / Credentials *"}
                 </label>
                 <textarea
                   id="bio"
                   name="bio"
                   rows={3}
-                  placeholder="خبراتك، تعليمك، تخصصاتك الدقيقة..."
-                  className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  placeholder={locale === "ar" ? "خبراتك، تعليمك، تخصصاتك الدقيقة..." : "Your experience, education, qualifications..."}
+                  className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-start"
                   required
                 />
               </div>
 
               <div>
                 <label htmlFor="yearsOfExperience" className="block text-sm font-medium text-gray-700">
-                  سنوات الخبرة
+                  {locale === "ar" ? "سنوات الخبرة" : "Years of Experience"}
                 </label>
                 <input id="yearsOfExperience" name="yearsOfExperience" type="number" min="0" placeholder="5"
-                  className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+                  className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-start" />
               </div>
 
               {/* Dynamic Services */}
               <div className="rounded-xl border border-blue-100 bg-blue-50/30 p-4">
                 <div className="mb-3 flex items-center justify-between">
-                  <label className="text-sm font-medium text-gray-900">الخدمات وأسعارها *</label>
+                  <label className="text-sm font-medium text-gray-900">
+                    {locale === "ar" ? "الخدمات وأسعارها *" : "Services & Prices *"}
+                  </label>
                   <button type="button" onClick={addService} className="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 bg-white px-2 py-1 rounded shadow-sm border border-blue-100">
-                    + إضافة خدمة
+                    + {locale === "ar" ? "إضافة خدمة" : "Add Service"}
                   </button>
                 </div>
                 <input type="hidden" name="services" value={JSON.stringify(services)} />
@@ -281,8 +297,8 @@ export default function RegisterPage() {
                         type="text" 
                         value={srv.name}
                         onChange={(e) => updateService(idx, "name", e.target.value)}
-                        placeholder="اسم الخدمة (كشف، استشارة...)" 
-                        className="flex-1 rounded-lg border px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                        placeholder={locale === "ar" ? "اسم الخدمة (كشف، استشارة...)" : "Service name (Consultation, etc.)"} 
+                        className="flex-1 rounded-lg border px-3 py-2 text-sm focus:border-blue-500 focus:outline-none text-start"
                         required
                       />
                       <div className="relative w-28">
@@ -290,13 +306,14 @@ export default function RegisterPage() {
                           type="number" 
                           value={srv.price}
                           onChange={(e) => updateService(idx, "price", e.target.value)}
-                          placeholder="السعر" 
+                          placeholder={locale === "ar" ? "السعر" : "Price"} 
                           min="0"
-                          className="w-full rounded-lg border px-3 py-2 pr-8 text-sm focus:border-blue-500 focus:outline-none text-left"
-                          dir="ltr"
+                          className="w-full rounded-lg border px-3 py-2 pe-8 text-sm focus:border-blue-500 focus:outline-none text-start"
                           required
                         />
-                        <span className="absolute right-3 top-2 text-xs text-gray-400">ر.س</span>
+                        <span className="absolute end-3 top-2 text-xs text-gray-400">
+                          {locale === "ar" ? "ج.م" : "EGP"}
+                        </span>
                       </div>
                       {services.length > 1 && (
                         <button type="button" onClick={() => removeService(idx)} className="mt-1 text-red-500 hover:text-red-700 p-1">
@@ -309,27 +326,33 @@ export default function RegisterPage() {
               </div>
 
               <div>
-                <label htmlFor="clinicName" className="block text-sm font-medium text-gray-700">اسم العيادة</label>
-                <input id="clinicName" name="clinicName" type="text" placeholder="عيادة الشفاء"
-                  className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+                <label htmlFor="clinicName" className="block text-sm font-medium text-gray-700">
+                  {locale === "ar" ? "اسم العيادة" : "Clinic Name"}
+                </label>
+                <input id="clinicName" name="clinicName" type="text" placeholder={locale === "ar" ? "عيادة الشفاء" : "Al Shifa Clinic"}
+                  className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-start" />
               </div>
 
               <div>
-                <label htmlFor="clinicAddress" className="block text-sm font-medium text-gray-700">عنوان العيادة</label>
-                <input id="clinicAddress" name="clinicAddress" type="text" placeholder="شارع 9، المعادي"
-                  className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+                <label htmlFor="clinicAddress" className="block text-sm font-medium text-gray-700">
+                  {locale === "ar" ? "عنوان العيادة" : "Clinic Address"}
+                </label>
+                <input id="clinicAddress" name="clinicAddress" type="text" placeholder={locale === "ar" ? "شارع 9، المعادي" : "9th Street, Maadi"}
+                  className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-start" />
               </div>
 
               <div>
-                <label htmlFor="city" className="block text-sm font-medium text-gray-700">المدينة *</label>
+                <label htmlFor="city" className="block text-sm font-medium text-gray-700">
+                  {dict.doctors.allCities} *
+                </label>
                 <select id="city" name="city" required
-                  className="mt-1 block w-full rounded-lg border bg-white px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
-                  <option value="">اختر المدينة</option>
-                  <option value="Cairo">القاهرة</option>
-                  <option value="Alexandria">الإسكندرية</option>
-                  <option value="Giza">الجيزة</option>
-                  <option value="Mansoura">المنصورة</option>
-                  <option value="Tanta">طنطا</option>
+                  className="mt-1 block w-full rounded-lg border bg-white px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-start">
+                  <option value="">{locale === "ar" ? "اختر المدينة" : "Select City"}</option>
+                  <option value="Cairo">{locale === "ar" ? "القاهرة" : "Cairo"}</option>
+                  <option value="Alexandria">{locale === "ar" ? "الإسكندرية" : "Alexandria"}</option>
+                  <option value="Giza">{locale === "ar" ? "الجيزة" : "Giza"}</option>
+                  <option value="Mansoura">{locale === "ar" ? "المنصورة" : "Mansoura"}</option>
+                  <option value="Tanta">{locale === "ar" ? "طنطا" : "Tanta"}</option>
                 </select>
               </div>
             </div>
@@ -337,27 +360,29 @@ export default function RegisterPage() {
 
           <button
             type="submit"
-            className="w-full rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+            className="w-full rounded-xl bg-blue-600 py-3 text-sm font-bold text-white transition-colors hover:bg-blue-700 shadow-md shadow-blue-600/20"
           >
-            {role === "provider" ? "تقديم طلب التسجيل" : "إنشاء الحساب"}
+            {role === "provider" 
+              ? (locale === "ar" ? "تقديم طلب التسجيل" : "Submit Registration Request")
+              : (dict.home?.createFreeAccount || dict.auth.registerTitle)}
           </button>
         </form>
 
         <div className="relative">
           <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t" />
+            <div className="w-full border-t border-gray-100" />
           </div>
           <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-white px-2 text-gray-400">أو أكمل باستخدام</span>
+            <span className="bg-white px-3 text-gray-400 font-bold">{dict.auth.orContinueWith}</span>
           </div>
         </div>
 
         <GoogleLoginButton />
 
         <p className="text-center text-sm text-gray-500">
-          لديك حساب بالفعل؟{" "}
-          <Link href="/login" className="font-medium text-blue-600 hover:underline">
-            تسجيل الدخول
+          {dict.auth.alreadyHaveAccount}{" "}
+          <Link href="/login" className="font-bold text-blue-600 hover:underline">
+            {dict.nav.signIn}
           </Link>
         </p>
       </div>

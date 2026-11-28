@@ -4,9 +4,11 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Home, Search, Ticket, User, LayoutDashboard, FileText } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useTranslation } from "@/lib/i18n/client"
 
 export default function BottomNav({ role }: { role: string | null }) {
   const pathname = usePathname()
+  const { dict } = useTranslation()
 
   // Hide on auth pages or if not logged in (optional, but good for UX)
   const isAuthPage = pathname?.startsWith("/login") || pathname?.startsWith("/register")
@@ -14,36 +16,37 @@ export default function BottomNav({ role }: { role: string | null }) {
 
   const tabs = [
     {
-      label: "الرئيسية",
+      label: dict.nav.home,
       href: "/",
       icon: Home,
       show: true
     },
     {
-      label: "البحث",
+      label: dict.nav.search,
       href: "/doctors",
       icon: Search,
       show: role !== "provider"
     },
     {
-      label: role === "provider" ? "التحكم" : "طابوري",
+      label: role === "provider" ? dict.nav.controlPanel : dict.nav.myQueue,
       href: role === "provider" ? "/dashboard/queue" : "/my-queue",
       icon: role === "provider" ? LayoutDashboard : Ticket,
       show: !!role
     },
     {
-      label: "زياراتي",
+      label: dict.nav.myVisits,
       href: "/my-visits",
       icon: FileText,
       show: role === "patient"
     },
     {
-      label: "حسابي",
+      label: dict.nav.myAccount,
       href: role === "provider" ? "/dashboard/profile" : "/profile",
       icon: User,
       show: !!role
     }
   ]
+
 
   return (
     <nav className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-white/80 backdrop-blur-lg border-t border-gray-100 pb-safe shadow-[0_-4px_12px_rgba(0,0,0,0.03)]">

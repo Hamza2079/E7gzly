@@ -1,6 +1,7 @@
 // @ts-nocheck
 import Link from "next/link"
 import { createServer } from "@/lib/supabase/server"
+import { getTranslations } from "@/lib/i18n/server"
 import Navbar from "@/components/queue/Navbar"
 import DoctorFilters from "@/components/directory/DoctorFilters"
 import FavoriteButton from "@/components/directory/FavoriteButton"
@@ -13,7 +14,10 @@ export const metadata = {
 type SearchParams = Promise<{ [key: string]: string | undefined }>
 
 export default async function DoctorsPage({ searchParams }: { searchParams: SearchParams }) {
-  const supabase = await createServer()
+  const [supabase, { dict, locale }] = await Promise.all([
+    createServer(),
+    getTranslations(),
+  ])
   const today = new Date().toISOString().split("T")[0]
 
   const resolvedParams = await searchParams;
@@ -105,11 +109,10 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Sear
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
           <div>
             <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight">
-              ابحث عن <span className="text-blue-600">طبيبك المناسب</span>
+              {dict.doctors.title} <span className="text-blue-600">{dict.doctors.titleHighlight}</span>
             </h1>
             <p className="mt-2 text-gray-500">
-              احجز موعدك مع أفضل الأطباء المتخصصين.<br />
-              حالة الطابور مباشرة وتوفر العيادة الآن.
+              {dict.doctors.subtitle}
             </p>
           </div>
           <div className="flex-1 flex justify-end">
@@ -122,23 +125,12 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Sear
           
           {(!providers || providers.length === 0) ? (
             <div className="col-span-full py-20 text-center text-gray-400 font-bold">
-              لا يوجد أطباء يطابقون معايير البحث.
+              {dict.doctors.noDoctorsFound}
             </div>
           ) : (
             providers.map((provider, index) => {
               const queue = queueMap.get(provider.id)
-              const schedule = Array.isArray(provider.doctor_schedules) ? provider.doctor_schedules[0] : provider.doctor_schedules
-              const startTime = schedule?.start_time?.substring(0, 5)
-              const endTime = schedule?.end_time?.substring(0, 5)
-              
-              // Auto-close logic: if current time > endTime (in Cairo timezone), status is closed for patients
-              const nowInCairo = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Cairo" }))
-              const currentTimeStr = `${String(nowInCairo.getHours()).padStart(2, '0')}:${String(nowInCairo.getMinutes()).padStart(2, '0')}`
-              
-              let status = queue?.status || "closed"
-              if (endTime && currentTimeStr > endTime) {
-                status = "closed"
-              }
+              const status = queue?.status || "closed"
 
               const waitMins = queue?.waitMins ?? null
               const waiting = queue?.waiting ?? null
@@ -160,25 +152,25 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Sear
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
                     {/* Favorite button */}
-                    <div className="absolute top-4 right-4 z-10">
+                    <div className="absolute top-4 end-4 z-10">
                       {user && <FavoriteButton providerId={provider.id} initialFavorite={isFavorite} />}
                     </div>
                     
                     {/* Status Pill */}
-                    <div className="absolute top-4 left-4">
+                    <div className="absolute top-4 start-4">
                       {status === "open" && (
                         <div className="bg-green-500 text-white text-[10px] font-black px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-lg shadow-green-500/30">
-                          <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" /> متاح الآن
+                          <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" /> {dict.doctors.openNow}
                         </div>
                       )}
                       {status === "paused" && (
                         <div className="bg-amber-500 text-white text-[10px] font-black px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-lg shadow-amber-500/30">
-                          <span className="h-1.5 w-1.5 rounded-full bg-white" /> استراحة
+                          <span className="h-1.5 w-1.5 rounded-full bg-white" /> {dict.doctors.breakTime}
                         </div>
                       )}
                       {status === "closed" && (
                         <div className="bg-gray-700 text-white text-[10px] font-black px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-lg shadow-gray-700/30">
-                           مغلق
+                           {dict.doctors.closed}
                         </div>
                       )}
                     </div>
@@ -188,7 +180,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Sear
                   <div className="p-6 flex flex-col flex-1">
                     <div className="flex justify-between items-start mb-2">
                       <p className="text-[10px] font-black tracking-widest text-blue-600 uppercase">
-                        {provider.specialties?.name || "طب عام"}
+                        {provider.specialties?.name || dict.doctors.generalPractice}
                       </p>
                       <div className="flex items-center gap-1 text-[10px] font-bold text-amber-500 bg-amber-50 px-2 py-0.5 rounded-lg">
                         ⭐ {realRating}
@@ -196,16 +188,16 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Sear
                     </div>
                     
                     <h3 className="font-black text-gray-900 text-xl mb-1">
-                      د. {u?.full_name}
+                      {locale === "ar" ? "د." : "Dr."} {u?.full_name}
                     </h3>
                     
                     <div className="flex flex-col gap-2 mt-2">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-gray-400">
-                        <MapPin className="h-3.5 w-3.5 text-blue-500" /> {provider.city || "موقع العيادة"}
+                        <MapPin className="h-3.5 w-3.5 text-blue-500" /> {provider.city || "—"}
                       </div>
                       {startTime && endTime && (
                         <div className="flex items-center gap-1.5 text-xs font-bold text-gray-400">
-                          <Clock className="h-3.5 w-3.5 text-blue-500" /> متاح {startTime} - {endTime}
+                          <Clock className="h-3.5 w-3.5 text-blue-500" /> {dict.doctors.availableAt} {startTime} - {endTime}
                         </div>
                       )}
                     </div>
@@ -221,20 +213,20 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Sear
                            ))}
                         </div>
                         <p className="text-[10px] font-bold text-gray-400">
-                          <span className="text-gray-900">{waiting}</span> مرضى في الانتظار
+                          <span className="text-gray-900">{waiting}</span> {dict.doctors.patientsInQueue}
                         </p>
                       </div>
                     ) : (
-                      <div className="mt-4 h-[22px]" /> // Spacer
+                      <div className="mt-4 h-[22px]" />
                     )}
                     
                     <div className="mt-auto pt-6 flex items-end justify-between gap-4">
                       <div className="flex-1">
-                        <p className="text-[9px] uppercase font-black text-gray-400 tracking-tighter mb-0.5">وقت الانتظار التقريبي</p>
+                        <p className="text-[9px] uppercase font-black text-gray-400 tracking-tighter mb-0.5">{dict.doctors.approxWaitTime}</p>
                         <div className="flex items-center gap-2">
                           <Clock className="h-4 w-4 text-blue-600" />
                           <p className="text-lg font-black text-gray-900">
-                            {status === "open" && waitMins !== null ? `${waitMins} د` : "--"}
+                            {status === "open" && waitMins !== null ? `${waitMins} ${dict.common.minuteShort}` : "--"}
                           </p>
                         </div>
                       </div>
@@ -247,7 +239,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Sear
                             : "bg-gray-100 text-gray-400 pointer-events-none"
                         }`}
                       >
-                        {status === "closed" ? "مغلق" : "حجز"}
+                        {status === "closed" ? dict.doctors.closed : dict.doctors.book}
                       </Link>
                     </div>
                   </div>
@@ -262,15 +254,15 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Sear
                 <MonitorSmartphone className="h-72 w-72" />
              </div>
              <div className="relative z-10 w-full sm:w-3/4">
-                <div className="inline-block bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold mb-4 uppercase tracking-widest">ميزة جديدة</div>
-                <h3 className="text-3xl font-black mb-3 leading-tight">لا داعي للانتظار في العيادة بعد اليوم</h3>
+                <div className="inline-block bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold mb-4 uppercase tracking-widest">{dict.doctors.newFeature}</div>
+                <h3 className="text-3xl font-black mb-3 leading-tight">{dict.doctors.promoTitle}</h3>
                 <p className="text-sm text-blue-100 leading-relaxed font-medium">
-                  احجز دورك من المنزل، وتابع مكانك في الطابور مباشرة من هاتفك. سنقوم بتنبيهك عندما يحين وقت تحركك للعيادة.
+                  {dict.doctors.promoDesc}
                 </p>
              </div>
              <div className="relative z-10 mt-8">
                <button className="w-full sm:w-auto bg-white text-blue-700 px-8 py-4 rounded-[1.25rem] font-black text-sm flex items-center justify-center gap-3 hover:bg-gray-50 transition shadow-xl">
-                 <MonitorSmartphone className="h-5 w-5" /> ابدأ الاستخدام الآن
+                 <MonitorSmartphone className="h-5 w-5" /> {dict.doctors.startUsingNow}
                </button>
              </div>
           </div>
@@ -280,3 +272,4 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Sear
     </div>
   )
 }
+

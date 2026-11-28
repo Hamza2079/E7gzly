@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, LogOut, ListOrdered, Stethoscope, BarChart3, Star, User, Settings } from "lucide-react";
+import { useTranslation } from "@/lib/i18n/client";
+import LanguageToggle from "@/components/ui/LanguageToggle";
 
 interface MobileMenuProps {
   navItems: { href: string; iconName: string; label: string }[];
@@ -24,31 +26,35 @@ const ICON_MAP: Record<string, any> = {
 export default function MobileMenu({ navItems, profileName, profileRole, avatarUrl }: MobileMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
+  const { dict, dir } = useTranslation();
 
   return (
     <div className="md:hidden">
       <button
         onClick={() => setIsOpen(true)}
-        className="p-2 -mr-2 rounded-lg text-gray-500 hover:bg-gray-100"
+        className="p-2 -m-2 rounded-lg text-gray-500 hover:bg-gray-100"
       >
         <Menu className="h-6 w-6" />
       </button>
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex">
+        <div className="fixed inset-0 z-50 flex" dir={dir}>
           <div className="fixed inset-0 bg-black/50" onClick={() => setIsOpen(false)} />
           
           <div className="relative flex w-4/5 max-w-sm flex-col bg-white h-full overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between p-4 border-b">
               <Link href="/" className="text-xl font-bold text-blue-600">
-                E7gzly
+                {dict.common.appName}
               </Link>
-              <button
-                onClick={() => setIsOpen(false)}
-                className="p-2 rounded-lg text-gray-500 hover:bg-gray-100"
-              >
-                <X className="h-6 w-6" />
-              </button>
+              <div className="flex items-center gap-2">
+                <LanguageToggle variant="compact" />
+                <button
+                  onClick={() => setIsOpen(false)}
+                  className="p-2 rounded-lg text-gray-500 hover:bg-gray-100"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
             </div>
 
             <div className="p-4 border-b bg-gray-50 flex items-center gap-3">
@@ -61,7 +67,9 @@ export default function MobileMenu({ navItems, profileName, profileRole, avatarU
               </div>
               <div>
                 <p className="font-bold text-gray-900">{profileName}</p>
-                <p className="text-xs text-gray-500">{profileRole === "provider" ? "طبيب" : "مريض"}</p>
+                <p className="text-xs text-gray-500">
+                  {profileRole === "provider" ? dict.dashboard.doctorRole : dict.dashboard.patientRole}
+                </p>
               </div>
             </div>
 
@@ -74,7 +82,7 @@ export default function MobileMenu({ navItems, profileName, profileRole, avatarU
                     key={item.href}
                     href={item.href}
                     onClick={() => setIsOpen(false)}
-                    className={`flex items-center gap-3 rounded-xl p-3 text-sm font-medium transition-colors ${
+                    className={`flex items-center gap-3 rounded-xl p-3 text-sm font-bold transition-colors ${
                       isActive ? "bg-blue-50 text-blue-700" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                     }`}
                   >
@@ -89,9 +97,9 @@ export default function MobileMenu({ navItems, profileName, profileRole, avatarU
               <form action="/auth/signout" method="post">
                 <button
                   type="submit"
-                  className="flex w-full items-center gap-3 rounded-xl border border-red-200 p-3 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+                  className="flex w-full items-center gap-3 rounded-xl border border-red-200 p-3 text-sm font-bold text-red-600 transition-colors hover:bg-red-50"
                 >
-                  <LogOut className="h-5 w-5" /> تسجيل الخروج
+                  <LogOut className="h-5 w-5" /> {dict.nav.signOut}
                 </button>
               </form>
             </div>

@@ -1,16 +1,18 @@
 import { createServer } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import DoctorQueuePanel from "@/components/queue/DoctorQueuePanel"
+import { getTranslations } from "@/lib/i18n/server"
 
-export const metadata = {
-  title: "Queue Management",
+export async function generateMetadata() {
+  const { dict } = await getTranslations()
+  return { title: dict.dashboard.queueManagement }
 }
 
 type ProviderSummary = {
   id: string
   is_verified: boolean
   users: { full_name: string }
-  specialties: { name: string } | null
+  specialties: { name: string; name_ar: string | null } | null
 }
 
 type TodayQueue = {
@@ -18,13 +20,18 @@ type TodayQueue = {
 }
 
 export default async function DoctorQueueDashboard() {
-  const supabase = await createServer()
+  const [supabase, { locale }] = await Promise.all([
+    createServer(),
+    getTranslations(),
+  ])
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect("/login")
 
+  const isAr = locale === "ar"
+
   const { data: providerResult } = await supabase
     .from("providers")
-    .select("id, is_verified, users(full_name), specialties(name)")
+    .select("id, is_verified, users(full_name), specialties(name, name_ar)")
     .eq("user_id", user.id)
     .single()
 
@@ -41,7 +48,6 @@ export default async function DoctorQueueDashboard() {
 
   const queue = queueResult as unknown as TodayQueue | null
 
-  // Stats
   let todayServed = 0
   let todayNoShows = 0
   if (queue) {
@@ -57,7 +63,7 @@ export default async function DoctorQueueDashboard() {
         queueId={queue?.id || null}
         providerId={provider.id}
         doctorName={provider.users.full_name}
-        specialty={provider.specialties?.name || "General Practice"}
+        specialty={(isAr ? provider.specialties?.name_ar : provider.specialties?.name) || provider.specialties?.name || (isAr ? "طب عام" : "General Practice")}
         todayServed={todayServed}
         todayNoShows={todayNoShows}
       />

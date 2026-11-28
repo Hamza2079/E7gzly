@@ -21,12 +21,29 @@ function isProtectedRoute(pathname: string) {
   )
 }
 
+function isNetworkAuthError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false
+  const err = error as { name?: string; message?: string; status?: number }
+  if (err.name === "AuthRetryableFetchError") return true
+  if (err.status === 0 || (typeof err.status === "number" && err.status >= 500)) return true
+  const msg = (err.message || "").toLowerCase()
+  return (
+    msg.includes("fetch") ||
+    msg.includes("network") ||
+    msg.includes("enotfound") ||
+    msg.includes("econnrefused") ||
+    msg.includes("etimedout")
+  )
+}
+
 export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname
 
-  // Create the initial response — must always return THIS or a redirect built from it.
-  // Never return a plain NextResponse.next() at the end; that would drop Set-Cookie headers.
   let supabaseResponse = NextResponse.next({ request })
+
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"))
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -37,11 +54,7 @@ export async function updateSession(request: NextRequest) {
           return request.cookies.getAll()
         },
         setAll(cookiesToSet) {
-          // Write new cookie values into the request object so downstream
-          // server code sees the refreshed token immediately.
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
-          // Rebuild supabaseResponse with the mutated request so Next.js
-          // sends the updated cookies back to the browser.
           supabaseResponse = NextResponse.next({ request })
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options)
@@ -51,14 +64,24 @@ export async function updateSession(request: NextRequest) {
     }
   )
 
-  // Per Next.js 16 docs: Proxy should perform OPTIMISTIC checks only.
-  // Avoid DB queries here — they add latency on every request and can cause
-  // cookie loss on Vercel when the async call delays the response.
-  // getUser() is the correct call — it validates the JWT with Supabase Auth
-  // and silently refreshes the token if needed (which triggers setAll above).
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  let user = null
+  let networkFailed = false
+
+  try {
+    const { data, error } = await supabase.auth.getUser()
+    user = data?.user ?? null
+    if (!user && error && isNetworkAuthError(error)) {
+      networkFailed = true
+    }
+  } catch {
+    networkFailed = true
+  }
+
+  // If the connection to Supabase failed while the user still has session cookies,
+  // do NOT redirect to /login — let the page render and ConnectionMonitor handle it.
+  if (networkFailed && hasAuthCookie) {
+    return supabaseResponse
+  }
 
   // Unauthenticated user hitting a protected route → redirect to login
   if (!user && isProtectedRoute(pathname)) {
@@ -66,7 +89,6 @@ export async function updateSession(request: NextRequest) {
     url.pathname = "/login"
     url.search = ""
     const redirectResponse = NextResponse.redirect(url)
-    // Copy any refreshed session cookies onto the redirect response
     supabaseResponse.cookies.getAll().forEach((cookie) => {
       redirectResponse.cookies.set(cookie)
     })
@@ -85,7 +107,5 @@ export async function updateSession(request: NextRequest) {
     return redirectResponse
   }
 
-  // IMPORTANT: Always return supabaseResponse (not NextResponse.next()).
-  // supabaseResponse carries the Set-Cookie headers that persist the session.
   return supabaseResponse
 }

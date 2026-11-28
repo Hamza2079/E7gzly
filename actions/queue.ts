@@ -374,19 +374,6 @@ export async function joinQueue(
     break_end: string | null
   } | null
 
-  // 3. Enforce start_time — can't join before clinic opens
-  // We use Africa/Cairo as the reference timezone for the clinic
-  const nowInCairo = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Cairo" }))
-  const currentMinutes = nowInCairo.getHours() * 60 + nowInCairo.getMinutes()
-
-  if (schedule?.start_time) {
-    const [startH, startM] = schedule.start_time.split(":").map(Number)
-    const startMinutes = startH * 60 + startM
-    if (currentMinutes < startMinutes) {
-      return { error: `يفتح الطابور عند الساعة ${schedule.start_time}. يرجى المحاولة لاحقاً.` }
-    }
-  }
-
   // Calculate estimated wait and waiting ahead
   const { count: waitingAhead } = await supabase
     .from("queue_entries")
@@ -396,22 +383,7 @@ export async function joinQueue(
 
   const estimatedWait = (waitingAhead || 0) * queue.avg_duration
 
-  if (schedule?.end_time) {
-    const [endH, endM] = schedule.end_time.split(":").map(Number)
-    const endMinutes = endH * 60 + endM
-    
-    if (currentMinutes >= endMinutes) {
-      return { error: "انتهى وقت العمل للعيادة اليوم." }
-    }
-
-    const remaining = endMinutes - currentMinutes
-    
-    if (estimatedWait > remaining) {
-      return { error: "Doctor may not be able to see you today. Estimated wait exceeds remaining work time." }
-    }
-  }
-
-  // 4. Enforce queue_window — only accept patients within a booking window
+  // 3. Enforce queue_window — only accept patients within a booking window
   // queue_window defines how many patients can be in line at once
   if (schedule?.queue_window) {
     if ((waitingAhead || 0) >= schedule.queue_window) {

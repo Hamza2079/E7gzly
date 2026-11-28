@@ -13,32 +13,34 @@ import {
   Shield,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n/client";
 
 interface SidebarLink {
   href: string;
-  label: string;
+  labelKey: string;
   icon: React.ReactNode;
 }
 
 const patientLinks: SidebarLink[] = [
-  { href: "/dashboard/patient", label: "Overview", icon: <LayoutDashboard className="h-5 w-5" /> },
-  { href: "/dashboard/patient/appointments", label: "Appointments", icon: <Calendar className="h-5 w-5" /> },
-  { href: "/dashboard/patient/profile", label: "Profile", icon: <Settings className="h-5 w-5" /> },
+  { href: "/dashboard/patient", labelKey: "overview", icon: <LayoutDashboard className="h-5 w-5" /> },
+  { href: "/dashboard/patient/appointments", labelKey: "appointments", icon: <Calendar className="h-5 w-5" /> },
+  { href: "/dashboard/profile", labelKey: "profile", icon: <Settings className="h-5 w-5" /> },
 ];
 
 const providerLinks: SidebarLink[] = [
-  { href: "/dashboard/provider", label: "Overview", icon: <LayoutDashboard className="h-5 w-5" /> },
-  { href: "/dashboard/provider/schedule", label: "Schedule", icon: <Clock className="h-5 w-5" /> },
-  { href: "/dashboard/provider/patients", label: "Patients", icon: <Users className="h-5 w-5" /> },
-  { href: "/dashboard/provider/analytics", label: "Analytics", icon: <BarChart3 className="h-5 w-5" /> },
-  { href: "/dashboard/provider/reviews", label: "Reviews", icon: <Star className="h-5 w-5" /> },
+  { href: "/dashboard/queue", labelKey: "overview", icon: <LayoutDashboard className="h-5 w-5" /> },
+  { href: "/dashboard/settings", labelKey: "schedule", icon: <Clock className="h-5 w-5" /> },
+  { href: "/dashboard/services", labelKey: "services", icon: <Users className="h-5 w-5" /> },
+  { href: "/dashboard/reports", labelKey: "analytics", icon: <BarChart3 className="h-5 w-5" /> },
+  { href: "/dashboard/reviews", labelKey: "reviews", icon: <Star className="h-5 w-5" /> },
+  { href: "/dashboard/profile", labelKey: "profile", icon: <Settings className="h-5 w-5" /> },
 ];
 
 const adminLinks: SidebarLink[] = [
-  { href: "/dashboard/admin", label: "Overview", icon: <LayoutDashboard className="h-5 w-5" /> },
-  { href: "/dashboard/admin/users", label: "Users", icon: <Users className="h-5 w-5" /> },
-  { href: "/dashboard/admin/providers", label: "Providers", icon: <Shield className="h-5 w-5" /> },
-  { href: "/dashboard/admin/analytics", label: "Analytics", icon: <BarChart3 className="h-5 w-5" /> },
+  { href: "/admin", labelKey: "overview", icon: <LayoutDashboard className="h-5 w-5" /> },
+  { href: "/admin/users", labelKey: "users", icon: <Users className="h-5 w-5" /> },
+  { href: "/admin/providers", labelKey: "providers", icon: <Shield className="h-5 w-5" /> },
+  { href: "/admin/analytics", labelKey: "analytics", icon: <BarChart3 className="h-5 w-5" /> },
 ];
 
 interface SidebarProps {
@@ -47,17 +49,38 @@ interface SidebarProps {
 
 export default function Sidebar({ role = "patient" }: SidebarProps) {
   const pathname = usePathname();
+  const { dict } = useTranslation();
 
   const links =
     role === "admin" ? adminLinks : role === "provider" ? providerLinks : patientLinks;
+
+  const getLabel = (key: string): string => {
+    const map: Record<string, string> = {
+      overview: dict.sidebar.overview,
+      schedule: dict.sidebar.schedule,
+      patients: dict.sidebar.patients,
+      analytics: dict.sidebar.analytics,
+      reviews: dict.sidebar.reviews,
+      users: dict.sidebar.users,
+      providers: dict.sidebar.providers,
+      profile: dict.dashboard.profile,
+      services: dict.dashboard.services,
+    };
+    return map[key] || key;
+  };
+
+  const roleLabel =
+    role === "admin" ? dict.nav.admin :
+    role === "provider" ? dict.dashboard.doctorRole :
+    dict.dashboard.patientRole;
 
   return (
     <aside className="flex h-full w-64 flex-col border-r bg-white">
       <div className="border-b px-6 py-4">
         <Link href="/" className="text-xl font-bold text-blue-600">
-          E7gzly
+          {dict.common.appName}
         </Link>
-        <p className="mt-1 text-xs capitalize text-gray-400">{role} Dashboard</p>
+        <p className="mt-1 text-xs capitalize text-gray-400">{roleLabel}</p>
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 py-4">
@@ -76,7 +99,7 @@ export default function Sidebar({ role = "patient" }: SidebarProps) {
                   )}
                 >
                   {link.icon}
-                  {link.label}
+                  {getLabel(link.labelKey)}
                 </Link>
               </li>
             );

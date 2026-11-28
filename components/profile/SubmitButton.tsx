@@ -3,6 +3,7 @@
 import { useFormStatus } from "react-dom"
 import { Loader2, Save } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useTranslation } from "@/lib/i18n/client"
 
 interface SubmitButtonProps {
   className?: string
@@ -10,12 +11,17 @@ interface SubmitButtonProps {
   loadingText?: string
 }
 
-export default function SubmitButton({ 
-  className, 
-  text = "حفظ جميع التغييرات", 
-  loadingText = "جاري الحفظ..." 
+export default function SubmitButton({
+  className,
+  text,
+  loadingText,
 }: SubmitButtonProps) {
   const { pending } = useFormStatus()
+  const { dict, locale } = useTranslation()
+  const isAr = locale === "ar"
+
+  const resolvedText = text ?? dict.patient.saveChanges
+  const resolvedLoadingText = loadingText ?? (isAr ? "جاري الحفظ..." : "Saving...")
 
   return (
     <button
@@ -33,16 +39,15 @@ export default function SubmitButton({
       {pending ? (
         <>
           <Loader2 className="h-5 w-5 animate-spin" />
-          <span>{loadingText}</span>
+          <span>{resolvedLoadingText}</span>
         </>
       ) : (
         <>
           <Save className="h-5 w-5" />
-          <span>{text}</span>
+          <span>{resolvedText}</span>
         </>
       )}
-      
-      {/* Subtle glow effect */}
+
       <div className="absolute inset-0 rounded-2xl bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
     </button>
   )

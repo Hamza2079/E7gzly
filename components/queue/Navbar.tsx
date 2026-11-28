@@ -1,9 +1,15 @@
 // @ts-nocheck — Remove after regenerating types
 import Link from "next/link"
 import { createServer } from "@/lib/supabase/server"
+import { getTranslations } from "@/lib/i18n/server"
+import LanguageToggle from "@/components/ui/LanguageToggle"
 
 export default async function Navbar() {
-  const supabase = await createServer()
+  const [supabase, { dict, locale }] = await Promise.all([
+    createServer(),
+    getTranslations(),
+  ])
+
   const { data: { user } } = await supabase.auth.getUser()
 
   let role: string | null = null
@@ -22,14 +28,14 @@ export default async function Navbar() {
     <nav className="sticky top-0 z-50 border-b border-gray-100 bg-white/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
         <Link href="/" className="text-2xl font-black text-blue-600 tracking-tight">
-          إحجزلي
+          {dict.common.appName}
         </Link>
 
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-4 md:gap-8">
           <div className="hidden md:flex items-center gap-8">
             {role !== "provider" && (
               <Link href="/doctors" className="text-sm font-bold text-gray-500 hover:text-blue-600 transition-colors">
-                الأطباء
+                {dict.nav.doctors}
               </Link>
             )}
 
@@ -39,20 +45,20 @@ export default async function Navbar() {
                   href="/login"
                   className="text-sm font-bold text-gray-500 hover:text-gray-900"
                 >
-                  تسجيل الدخول
+                  {dict.nav.signIn}
                 </Link>
                 <Link
                   href="/register"
                   className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 shadow-md shadow-blue-600/20 transition-all"
                 >
-                  ابدأ الآن
+                  {dict.nav.startNow}
                 </Link>
               </div>
             ) : (
               <div className="flex items-center gap-6">
                 {role === "admin" && (
                   <Link href="/admin" className="text-sm font-bold text-gray-500 hover:text-blue-600">
-                    الإدارة
+                    {dict.nav.admin}
                   </Link>
                 )}
                 
@@ -66,24 +72,24 @@ export default async function Navbar() {
                           <img src="https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y" alt="Profile" />
                         )}
                       </div>
-                      حسابي
+                      {dict.nav.myAccount}
                       <svg className="h-4 w-4 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
                     </button>
-                    <div className="absolute right-0 top-full hidden w-52 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl group-hover:flex animate-in fade-in slide-in-from-top-2">
+                    <div className="absolute end-0 top-full hidden w-52 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl group-hover:flex animate-in fade-in slide-in-from-top-2">
                       <div className="px-4 py-3 border-b border-gray-50">
-                        <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">مرحباً بك</p>
+                        <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">{dict.nav.welcome}</p>
                         <p className="text-sm font-bold text-gray-900 truncate">{profileData?.full_name || (user as any).email}</p>
                       </div>
-                      <Link href="/profile" className="px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600">إعدادات الملف الشخصي</Link>
-                      <Link href="/my-visits" className="px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600">زياراتي</Link>
-                      <Link href="/favorites" className="px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600">الأطباء المحفوظون</Link>
+                      <Link href="/profile" className="px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600 text-start">{dict.nav.profileSettings}</Link>
+                      <Link href="/my-visits" className="px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600 text-start">{dict.nav.myVisits}</Link>
+                      <Link href="/favorites" className="px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600 text-start">{dict.nav.savedDoctors}</Link>
                       <div className="border-t border-gray-50"></div>
                       <form action="/auth/signout" method="post" className="w-full">
                         <button
                           type="submit"
-                          className="w-full px-4 py-2.5 text-right text-sm font-bold text-red-600 hover:bg-red-50 transition-colors"
+                          className="w-full px-4 py-2.5 text-start text-sm font-bold text-red-600 hover:bg-red-50 transition-colors"
                         >
-                          تسجيل الخروج
+                          {dict.nav.signOut}
                         </button>
                       </form>
                     </div>
@@ -94,19 +100,22 @@ export default async function Navbar() {
                   href={role === "provider" ? "/dashboard/queue" : "/my-queue"}
                   className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 shadow-md shadow-blue-600/20 transition-all"
                 >
-                  {role === "provider" ? "لوحة التحكم" : "طابوري"}
+                  {role === "provider" ? dict.nav.controlPanel : dict.nav.myQueue}
                 </Link>
               </div>
             )}
           </div>
           
+          {/* Language Switcher */}
+          <LanguageToggle />
+
           {/* Mobile Login Button (Simplified) */}
           {!user && (
             <Link
               href="/login"
               className="md:hidden rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white"
             >
-              دخول
+              {dict.nav.signIn}
             </Link>
           )}
           {user && profileData && (
@@ -123,3 +132,4 @@ export default async function Navbar() {
     </nav>
   )
 }
+

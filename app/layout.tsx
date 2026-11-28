@@ -9,38 +9,58 @@ const cairo = Cairo({
   weight: ["400", "500", "600", "700", "800", "900"],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "إحجزلي — نظام الطوابير الذكي للعيادات",
-    template: "%s | إحجزلي",
-  },
-  description:
-    "احجز مكانك في طابور العيادة أونلاين وتابع دورك بشكل فوري — لا انتظار في العيادة.",
-  keywords: ["عيادة", "طابور", "دكتور", "صحة", "مصر", "انتظار", "حجز"],
-};
+import { getLocale, getTranslations } from "@/lib/i18n/server";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { dict, locale } = await getTranslations();
+  return {
+    title: {
+      default: `${dict.common.appName} — ${dict.common.appTagline}`,
+      template: `%s | ${dict.common.appName}`,
+    },
+    description: dict.home.heroSubtitle,
+    keywords: locale === "ar"
+      ? ["عيادة", "طابور", "دكتور", "صحة", "مصر", "انتظار", "حجز"]
+      : ["clinic", "queue", "doctor", "healthcare", "Egypt", "booking"],
+  };
+}
 
 import NextTopLoader from "nextjs-toploader";
 import BottomNav from "@/components/queue/BottomNav";
+import ConnectionMonitor from "@/components/ui/ConnectionMonitor";
 import { createServer } from "@/lib/supabase/server";
+import { getDirection } from "@/lib/i18n/config";
+import { LanguageProvider } from "@/lib/i18n/client";
 
 export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const supabase = await createServer();
-  const { data: { user } } = await supabase.auth.getUser();
-  
+  const [supabase, locale] = await Promise.all([
+    createServer(),
+    getLocale(),
+  ]);
+
+  let user = null;
   let role = null;
-  if (user) {
-    const { data: profile } = await supabase.from("users").select("role").eq("id", user.id).maybeSingle();
-    role = profile?.role || null;
+  try {
+    const { data } = await supabase.auth.getUser();
+    user = data?.user ?? null;
+    if (user) {
+      const { data: profile } = await supabase.from("users").select("role").eq("id", user.id).maybeSingle();
+      role = profile?.role || null;
+    }
+  } catch {
+    // Preserve layout rendering when offline or Supabase is temporarily unreachable
   }
+
+  const dir = getDirection(locale);
 
   return (
     <html
-      lang="ar"
-      dir="rtl"
+      lang={locale}
+      dir={dir}
       className={cn("h-full", "antialiased", cairo.variable, "font-sans")}
     >
       <body className="min-h-full flex flex-col bg-white text-gray-900 pb-16 md:pb-0">
@@ -54,9 +74,13 @@ export default async function RootLayout({
           easing="ease"
           speed={200}
         />
-        {children}
-        <BottomNav role={role} />
+        <LanguageProvider initialLocale={locale}>
+          <ConnectionMonitor />
+          {children}
+          <BottomNav role={role} />
+        </LanguageProvider>
       </body>
     </html>
   );
 }
+

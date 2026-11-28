@@ -3,6 +3,7 @@
 import { joinQueue } from "@/actions/queue"
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
+import { useTranslation } from "@/lib/i18n/client"
 
 interface JoinQueueButtonProps {
   queueId: string
@@ -16,12 +17,12 @@ export default function JoinQueueButton({ queueId, disabled, disabledReason }: J
   const [showForm, setShowForm] = useState(false)
   const [readiness, setReadiness] = useState<"ready" | "not_ready">("ready")
   const router = useRouter()
+  const { dict } = useTranslation()
 
   const handleJoin = (formData: FormData) => {
     startTransition(async () => {
       setError(null)
       const visitReason = formData.get("visitReason") as string
-      // If ready, we pass "here", otherwise "nearby" as a proxy for not_ready
       const travelCategory = readiness === "ready" ? "here" : "nearby"
 
       const result = await joinQueue(queueId, visitReason || undefined, travelCategory)
@@ -41,7 +42,7 @@ export default function JoinQueueButton({ queueId, disabled, disabledReason }: J
   if (disabled) {
     return (
       <div className="rounded-xl bg-gray-100 px-6 py-3 text-center">
-        <p className="text-sm font-medium text-gray-500">{disabledReason || "Cannot join queue"}</p>
+        <p className="text-sm font-medium text-gray-500">{disabledReason || dict.queue.cannotJoin}</p>
       </div>
     )
   }
@@ -52,7 +53,7 @@ export default function JoinQueueButton({ queueId, disabled, disabledReason }: J
         onClick={() => setShowForm(true)}
         className="w-full rounded-xl bg-blue-600 py-3.5 text-base font-semibold text-white transition-colors hover:bg-blue-700 shadow-md"
       >
-        احجز مكانك
+        {dict.queue.joinQueue}
       </button>
     )
   }
@@ -64,7 +65,7 @@ export default function JoinQueueButton({ queueId, disabled, disabledReason }: J
       )}
 
       <div>
-        <label className="block text-sm font-bold text-gray-900 mb-2">هل أنت في العيادة؟</label>
+        <label className="block text-sm font-bold text-gray-900 mb-2">{dict.queue.areYouAtClinic}</label>
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
@@ -76,7 +77,7 @@ export default function JoinQueueButton({ queueId, disabled, disabledReason }: J
             }`}
           >
             <span className="text-lg">🏥</span>
-            نعم، أنا هنا
+            {dict.queue.yesImHere}
           </button>
           <button
             type="button"
@@ -88,17 +89,19 @@ export default function JoinQueueButton({ queueId, disabled, disabledReason }: J
             }`}
           >
             <span className="text-lg">🚶</span>
-            لا، في الطريق
+            {dict.queue.noOnMyWay}
           </button>
         </div>
       </div>
 
       <div>
-        <label className="block text-sm font-bold text-gray-900 mb-2">سبب الزيارة <span className="text-gray-400 font-normal">(اختياري)</span></label>
+        <label className="block text-sm font-bold text-gray-900 mb-2">
+          {dict.queue.visitReason} <span className="text-gray-400 font-normal">({dict.queue.visitReasonOptional})</span>
+        </label>
         <input
           name="visitReason"
           type="text"
-          placeholder="مثال: متابعة، زكام، كشف عام..."
+          placeholder={dict.queue.visitReasonPlaceholder}
           className="block w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition"
         />
       </div>
@@ -109,14 +112,14 @@ export default function JoinQueueButton({ queueId, disabled, disabledReason }: J
           onClick={() => setShowForm(false)}
           className="flex-1 rounded-xl border border-gray-200 py-3 text-sm font-bold text-gray-600 hover:bg-gray-50 transition"
         >
-          إلغاء
+          {dict.queue.cancel}
         </button>
         <button
           type="submit"
           disabled={isPending}
           className="flex-1 rounded-xl bg-blue-600 py-3 text-sm font-bold text-white shadow-md hover:bg-blue-700 disabled:opacity-50 transition"
         >
-          {isPending ? "جاري الحجز..." : "تأكيد الحجز"}
+          {isPending ? dict.queue.booking : dict.queue.confirmBooking}
         </button>
       </div>
     </form>

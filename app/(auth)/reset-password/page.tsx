@@ -1,26 +1,40 @@
-import { resetPassword } from "@/app/(auth)/actions";
-import type { Metadata } from "next";
-import Link from "next/link";
+import { resetPassword } from "@/app/(auth)/actions"
+import type { Metadata } from "next"
+import Link from "next/link"
+import { getTranslations } from "@/lib/i18n/server"
+import LanguageToggle from "@/components/ui/LanguageToggle"
 
-export const metadata: Metadata = {
-  title: "إعادة تعيين كلمة المرور",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { dict } = await getTranslations()
+  return { title: `${dict.auth.resetPassword} | ${dict.common.appName}` }
+}
 
 export default async function ResetPasswordPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string }>
 }) {
-  const params = await searchParams;
+  const [params, { dict, locale, dir }] = await Promise.all([
+    searchParams,
+    getTranslations(),
+  ])
+  const isAr = locale === "ar"
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4" dir="rtl">
-      <div className="w-full max-w-md space-y-8 rounded-xl bg-white p-8 shadow-lg">
+    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 relative" dir={dir}>
+      <div className="absolute top-6 end-6">
+        <LanguageToggle />
+      </div>
+
+      <div className="w-full max-w-md space-y-8 rounded-2xl bg-white p-8 shadow-lg border border-gray-100">
         <div className="text-center">
           <Link href="/" className="text-2xl font-bold text-blue-600">
-            إحجزلي
+            {dict.common.appName}
           </Link>
-          <h1 className="mt-4 text-2xl font-bold text-gray-900">إعادة تعيين كلمة المرور</h1>
-          <p className="mt-1 text-sm text-gray-500">أدخل كلمة المرور الجديدة</p>
+          <h1 className="mt-4 text-2xl font-bold text-gray-900">{dict.auth.resetPassword}</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            {isAr ? "أدخل كلمة المرور الجديدة" : "Enter your new password"}
+          </p>
         </div>
 
         {params.error && (
@@ -32,13 +46,13 @@ export default async function ResetPasswordPage({
         <form action={resetPassword} className="space-y-5">
           <div>
             <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-              كلمة المرور الجديدة
+              {isAr ? "كلمة المرور الجديدة" : "New Password"}
             </label>
             <input
               id="password"
               name="password"
               type="password"
-              placeholder="••••••••"
+              placeholder={dict.auth.passwordPlaceholder}
               className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-left"
               dir="ltr"
               minLength={6}
@@ -48,13 +62,13 @@ export default async function ResetPasswordPage({
 
           <div>
             <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">
-              تأكيد كلمة المرور
+              {dict.auth.confirmPassword}
             </label>
             <input
               id="confirmPassword"
               name="confirmPassword"
               type="password"
-              placeholder="••••••••"
+              placeholder={dict.auth.passwordPlaceholder}
               className="mt-1 block w-full rounded-lg border px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-left"
               dir="ltr"
               minLength={6}
@@ -64,12 +78,12 @@ export default async function ResetPasswordPage({
 
           <button
             type="submit"
-            className="w-full rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+            className="w-full rounded-xl bg-blue-600 py-3 text-sm font-bold text-white transition-colors hover:bg-blue-700 shadow-md shadow-blue-600/20"
           >
-            تغيير كلمة المرور
+            {dict.patient.changePassword}
           </button>
         </form>
       </div>
     </div>
-  );
+  )
 }

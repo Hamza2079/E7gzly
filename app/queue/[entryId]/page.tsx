@@ -3,36 +3,40 @@ import { createServer } from "@/lib/supabase/server"
 import { notFound, redirect } from "next/navigation"
 import QueueTicket from "@/components/queue/QueueTicket"
 import Navbar from "@/components/queue/Navbar"
+import { getTranslations } from "@/lib/i18n/server"
 
-export const metadata = {
-  title: "Your Queue Ticket",
-  description: "Track your position and estimated wait time.",
+export async function generateMetadata() {
+  const { dict, locale } = await getTranslations()
+  return {
+    title: dict.patient.yourTurnNumber,
+    description: locale === "ar" ? "تابع موقعك ووقت الانتظار المتوقع." : "Track your position and estimated wait time.",
+  }
 }
 
 export default async function QueueTicketPage({ params }: { params: Promise<{ entryId: string }> }) {
-  const { entryId } = await params
-  const supabase = await createServer()
+  const [{ entryId }, supabase, { dict, locale }] = await Promise.all([
+    params,
+    createServer(),
+    getTranslations(),
+  ])
+  const isAr = locale === "ar"
 
-  // Check auth
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect("/login")
 
-  // Fetch entry with queue and provider info
   const { data: entry } = await supabase
     .from("queue_entries")
-    .select("*, queues(*, providers(*, users(full_name), specialties(name)))")
+    .select("*, queues(*, providers(*, users(full_name), specialties(name, name_ar)))")
     .eq("id", entryId)
     .single()
 
   if (!entry) notFound()
-
-  // Verify ownership
   if (entry.patient_id !== user.id) notFound()
 
   const queue = entry.queues as any
   const provider = queue?.providers
-  const doctorName = `Dr. ${provider?.users?.full_name || "Unknown"}`
-  const specialtyName = provider?.specialties?.name || "General"
+  const doctorName = `${dict.patient.drPrefix} ${provider?.users?.full_name || (isAr ? "غير معروف" : "Unknown")}`
+  const specialtyName = (isAr ? provider?.specialties?.name_ar : provider?.specialties?.name) || provider?.specialties?.name || (isAr ? "عام" : "General")
 
   return (
     <>
