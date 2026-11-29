@@ -75,11 +75,27 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Sear
     .select("id, provider_id, status, avg_duration, current_number")
     .eq("date", today)
 
+  // Fetch waiting counts per queue from queue_entries
+  const queueIds = (queues || []).map(q => q.id)
+  let waitingCountMap = new Map<string, number>()
+  if (queueIds.length > 0) {
+    const { data: waitingEntries } = await supabase
+      .from("queue_entries")
+      .select("queue_id")
+      .in("queue_id", queueIds)
+      .in("status", ["ready", "not_ready", "called"])
+    if (waitingEntries) {
+      for (const e of waitingEntries) {
+        waitingCountMap.set(e.queue_id, (waitingCountMap.get(e.queue_id) || 0) + 1)
+      }
+    }
+  }
+
   // Map queues and calculate waits
   const queueMap = new Map()
   if (queues) {
     for (const q of queues) {
-      const waiting = q.waiting_count || 0
+      const waiting = waitingCountMap.get(q.id) || 0
       const waitMins = waiting * (q.avg_duration || 10)
       const nextNumber = (q.current_number || 0) + 1
 
@@ -138,6 +154,9 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Sear
               const u = Array.isArray(provider.users) ? provider.users[0] : provider.users;
               const isFavorite = favorites.has(provider.id);
               const realRating = ratingMap.get(provider.id) || provider.rating_avg || "5.0";
+              const schedule = Array.isArray(provider.doctor_schedules) ? provider.doctor_schedules[0] : provider.doctor_schedules;
+              const startTime = schedule?.start_time?.slice(0, 5) ?? null;
+              const endTime = schedule?.end_time?.slice(0, 5) ?? null;
 
               return (
                 <div key={provider.id} className="group bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 flex flex-col">
